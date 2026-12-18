@@ -15,6 +15,7 @@ BU_: XXX
 
 
 BO_ 790 ENGINE_316: 8 XXX
+ SG_ ENGINE_RPM : 23|16@0+ (0.125,0) [0|8191.875] "rpm" XXX
 
 BO_ 809 ENGINE_TEMP: 8 XXX
  SG_ COOLANT_TEMP : 15|8@0+ (0.75,-48) [-48|143.25] "degC" XXX
@@ -30,7 +31,6 @@ BO_ 832 GEAR_RPM_STATUS: 8 XXX
  SG_ TRANS_GEAR : 0|3@1+ (1,0) [0|7] "" XXX
  SG_ TRANS_B0_BIT3 : 3|1@1+ (1,0) [0|1] "" XXX
  SG_ GEAR_LEVER : 8|4@1+ (1,0) [0|15] "" XXX
- SG_ ENGINE_RPM : 55|16@0+ (2,0) [0|131070] "rpm" XXX
 
 BO_ 848 STATUS_350: 8 XXX
 
@@ -137,11 +137,11 @@ CM_ SG_ 821 CRUISE_SWITCH "Old DBC, unverified.";
 CM_ SG_ 821 CRUISE_ENABLED "Old DBC, unverified.";
 CM_ SG_ 821 THROTTLE_POS "Old DBC ('throttle pos for cruise mode'), unverified.";
 CM_ SG_ 821 THROTTLE_PEDAL_POS "Old DBC ('real pedal pos'), unverified.";
-CM_ BO_ 832 "Gear lever, transmission gear, engine rpm. The old DBC multiplexed rpm on byte 0; that was wrong: rpm is always bytes 6-7.";
+CM_ BO_ 832 "Transmission status. Legacy message name retained for compatibility. Read engine rpm from 0x316.";
 CM_ SG_ 832 GEAR_LEVER "Selector lever: 0 P, 4 N, 5 D, 7 R (old DBC said N = 0). Byte 1 high nibble is 0x8. = CAN2 0x405 GEAR. Verified 2026-12-17/18.";
 CM_ SG_ 832 TRANS_GEAR "Gear actually engaged (old DBC TRANS_MODE): 0 in P/N, 7 in R, 1/2 seen in D at <= 20 km/h. Higher gears not yet seen.";
-CM_ SG_ 832 TRANS_B0_BIT3 "Set together with TRANS_GEAR 1/2 in D (raw 0x09/0x0A). Unknown, maybe torque-converter lock-up.";
-CM_ SG_ 832 ENGINE_RPM "Engine rpm, bytes 6-7 BE x2. = CAN2 0x465 ENGINE_RPM (corr 0.95). Verified 2026-12-17.";
+CM_ SG_ 832 TRANS_B0_BIT3 "Set together with TRANS_GEAR 1/2 in D (raw 0x09/0x0A). When set, b6 high three bits differ from b0 low three bits. Meaning unknown.";
+CM_ SG_ 790 ENGINE_RPM "Bytes 2-3 BE / 8. Verified against OBD PID 0C in park, neutral, drive and reverse. CAN2 0x465 uses the same scale.";
 CM_ BO_ 864 "Vehicle speed + brake.";
 CM_ SG_ 864 VEHICLE_SPEED "Vehicle speed, bytes 0-1 BE / 128 km/h. corr 1.000 with CAN2 0x405 VEHICLE_SPEED during the 2026-12-18 drive. OBD PID 0D = this value truncated to whole km/h. The cluster reads ~1 km/h (5-8 %) higher at 5-20 km/h.";
 CM_ SG_ 864 BRAKE_PRESSED "Brake pedal (old DBC BRAKE_PRSSED). Verified: = CAN2 0x405 BRAKE_PRESSED, edges within 0.1 s.";

@@ -4,15 +4,15 @@ CAN2 read via ESP32-S3 TWAI (TX GPIO5 / RX GPIO4, 500k). **Needs ACK mode**: the
 original head unit is gone, so the ESP32 is the only node that ACKs; listen-only
 sees nothing. ~42 frames/s, 12 IDs. Captures: `temp-output/trace_can2_steer.csv`
 (CAN2), `temp-output/trace_{idle_engine_on,steer_sweep,steer_reverse}.csv` (CAN1).
-CAN1 and CAN2 were NOT captured at the same time — byte matches are by content.
+In these initial tests CAN1 and CAN2 were NOT captured at the same time — byte matches are by content.
 
 | CAN2 | Rate | Content | Same as on CAN1 |
 |---|---|---|---|
-| 0x405 b1 | 10 Hz | gear: 0 = P, 7 = R | 0x340 b0 (TRANS mode, "R-7") |
+| 0x405 b1 | 10 Hz | gear: 0 = P, 7 = R | 0x340 b1 low nibble (see later drive) |
 | 0x405 b2 | | 0/1, set 10.5 s → 72.4 s around the R-gear test; likely brake pedal (unconfirmed) | brake bit 0x360 bit42 (CAN1 was 1 for the whole R capture) |
 | 0x405 b3-4 | | `0B 40` constant | 0x380 b1-2 |
 | 0x405 b6-7 | | `03 E8` / `03 E3` (alternates) | 0x380 b3-4 (same two values) |
-| 0x465 b1-2 | 5 Hz | BE16, ≈ engine RPM × 8 (idle ~6200 → 775 rpm; dips when steering loads the engine) | RPM is 0x340 b6-7 ×2 on CAN1 (scale differs; not time-aligned) |
+| 0x465 b1-2 | 5 Hz | BE16, ≈ engine RPM × 8 (idle ~6200 → 775 rpm; dips when steering loads the engine) | 0x316 b2–3 BE / 8 (confirmed later with OBD) |
 | 0x465 b4 | | `40` constant | — |
 | 0x465 b5-7 | | odometer, km (`02 9B 18` = 170776) — see below | 0x450 b1-3 (old DBC: SEATBELT_STATUS) |
 | 0x425 | 5 Hz | `40 00 00 51 11 36 00 00` constant | no clear match |
@@ -148,3 +148,38 @@ parked with no indicators, so:
 2. ~~Vehicle speed~~ done 2026-12-18 (see above).
 3. If turn signals/speed are on CAN2, add them to `luxgen_mpv_can2.dbc` and to the
    ESP32 JSON (`firmware/esp_can_slcan`, `trackState()`), and to android/PROTOCOL.md.
+
+## CAN1 validation
+
+2026-12-19 review of the paired recordings. Byte numbers start at zero.
+
+**Engine speed.** For each 0x7E8 response starting with `04 41 0C`, compare
+BE16(b3,b4) / 4 with the most recent 0x316 BE16(b2,b3) / 8 within 20 ms
+in the same file. Across ten `trace_*_can1.csv` files, 2,382 pairs covered
+P (1,866), R (140), N (11) and D (365). Absolute error in rpm was 0.25
+at the median, 3 at the 95th percentile and 23.875 at the maximum.
+
+In the speed capture, 0x340 `028502FF6D004255` at 1797604792.826730
+gave 0x4255 × 2 = 33,962 rpm. Even masking the top three bits gives
+1,194 rpm. The preceding 0x316 `4154279A54471E9C` at 1797604792.824965
+gives 0x279A / 8 = 1,267.25 rpm. CAN2 0x465 at 1797604792.810878
+gave 0x27BC / 8 = 1,271.5 rpm. The meaning of 0x340 b6–7 remains open.
+
+**Transmission.** 0x340 b1 low nibble matches the CAN2 0x405 selector
+(0 P, 4 N, 5 D, 7 R). b0 bits 0–2 show 0 in P/N, 7 in R and 1 or 2
+in D. With b0 = 0x09 or 0x0A, b6 bits 7–5 show 2 or 1 respectively.
+The role of b0 bit 3 and the timing of gear engagement remain uncertain.
+
+**Speed.** 0x360 BE16(b0,b1) / 128 gives km/h. At 1797604792.828801
+the raw value 0x0A20 gives 20.25 km/h. CAN2 0x405 at 1797604792.907863
+starts with 0A 25, giving 0x0A2 / 8 = 20.25 km/h and selector D.
+0x370 and 0x38A report individual wheel speeds.
+
+**Coolant.** Compare 0x329 b1 × 0.75 − 48 with 0x7E8 `03 41 05`
+b3 − 40 using the same 20 ms window. The three most frequent pairs were
+
+| b1 | CAN1 °C | OBD °C | Pairs |
+|---|---:|---:|---:|
+| 179 | 86.25 | 86 | 1,426 |
+| 180 | 87.00 | 87 | 513 |
+| 181 | 87.75 | 88 | 401 |

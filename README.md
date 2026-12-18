@@ -21,6 +21,13 @@ The original head unit has been removed, so **CAN2 needs a node that ACKs**: a l
 | [`tools/`](tools) | `drive_record.py` records a dashboard webcam, CAN1 and CAN2 on one clock. `dual_capture.py` records CAN1 and CAN2 |
 | [`.claude/skills/`](.claude/skills) | CSS Electronics' CAN reverse-engineering skills (MIT, see `LICENSE-CSS-Electronics`), extended with SocketCAN and SLCAN backends |
 
+## CAN1 RPM correction (2026-12-19)
+
+Update decoders to read `ENGINE_RPM` from **0x316 bytes 2–3, big-endian / 8**
+(zero-based). The previous 0x340 definition could report 33,962 rpm in D.
+0x340 still carries gear information. The [recording checks](notes/can2_vs_can1.md#can1-validation)
+compare the new signal with OBD PID 0C across P/R/N/D.
+
 ## CAN2 signals (verified)
 
 | Signal | Message | Notes |

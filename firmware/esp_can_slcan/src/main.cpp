@@ -339,7 +339,7 @@ static void emitFrame(const twai_message_t &m) {
 //   0x405 b0 + b1 high nibble: vehicle speed, 12 bit x 0.125 km/h (= CAN1 0x370 wheel speeds / 128).
 //          Positive in reverse too. The cluster shows ~3-5 % more (normal speedo over-read).
 //   0x405 b2: brake pedal (= CAN1 0x360 bit42)
-//   0x465 b1-2 BE16 * 0.125: engine rpm (= CAN1 0x340 b6-7 * 2, corr 0.95)
+//   0x465 b1-2 BE16 * 0.125: engine rpm (= CAN1 0x316 b2-3 BE16 * 0.125)
 //   0x465 b5-7 BE24: odometer, km (= CAN1 0x450 b1-3)
 //   0x405 b2.6 / b2.7: left / right turn stalk (= CAN1 0x410 b0.1 / b0.2)
 //   0x405 b2.4 / b2.2: left / right indicator lamp, flashing ~0.7 s period (= CAN1 0x420 b1.2 / b1.1)
