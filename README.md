@@ -56,3 +56,7 @@ The `odo/` build is the current source and adds the `odo` field. It has been bui
 ## Status
 
 Work in progress. Everything above was checked on one car, parked or at parking-lot speeds (≤ 20 km/h). Use at your own risk. The firmware never transmits data frames on CAN2 unless the NM experiment is started by hand with `N7xx`.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The bundled CSS Electronics skills in `.claude/skills/` keep their own MIT license (`.claude/skills/LICENSE-CSS-Electronics`).
