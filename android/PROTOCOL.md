@@ -63,3 +63,23 @@ reverse engineering) and stops the JSON events until `C` closes it.
 
 The ESP32 only ACKs on CAN2 (like the original firmware did). It never transmits data
 frames; the NM-emulation experiment is off unless explicitly started with `N7xx`.
+
+## Planned dynamic reversing guidelines
+
+This is a roadmap for an aftermarket Android head unit. The fields below
+are proposed additions to the existing JSON event.
+
+1. Calibrate the [steering signal](../notes/can2_vs_can1.md#steering-wheel-angle)
+   and determine when it becomes usable after startup.
+2. Have the ESP32-S3 read CAN2 0x405 bytes 3–4 as unsigned big-endian.
+   Send `steering_raw` and `steering_deg` (right positive) alongside `gear`
+   over USB CDC. Report unavailable angles as JSON null. Refresh on each
+   0x405 frame even when the wheel is held still so Android can detect stale data.
+3. Extend VehicleSerial.kt to accept missing fields from older firmware.
+   Verify that the head unit allows an overlay on its reverse camera feed.
+   Show dynamic lines only in R with fresh, calibrated steering data.
+   Hide them on stale data, disconnect or exit from R.
+4. Measure wheelbase, steering wheel to road wheel mapping, rear overhang
+   and camera geometry. Project the predicted vehicle edges into the camera
+   image and check mirror orientation. Validate straight, left and right
+   paths against ground markers before enabling the overlay.

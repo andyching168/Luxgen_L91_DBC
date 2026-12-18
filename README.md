@@ -43,9 +43,20 @@ compare the new signal with OBD PID 0C across P/R/N/D.
 | Button panel + steering-wheel buttons | 0x475 | |
 | Network management | 0x720–0x728 | Node 0x723 (original head unit) is missing |
 
-**CAN1 only** (not forwarded to CAN2): coolant temperature, parking brake (0x450 b0.7), driver seatbelt (0x450 b0.5), trip meters (0x450 b4-7), fog lights, wipers. Not on either bus: steering angle, CD eject button.
+**CAN1 only** (not forwarded to CAN2): coolant temperature, parking brake (0x450 b0.7), driver seatbelt (0x450 b0.5), trip meters (0x450 b4-7), fog lights, wipers. The CD eject button was not detected on either bus.
 
 Bit notation: `bN.M` = byte N, bit M (7 = MSB).
+
+## Steering wheel angle and reverse camera
+
+Both DBCs decode [`STEERING_ANGLE`](notes/can2_vs_can1.md#steering-wheel-angle)
+from CAN1 0x380 b1–2 or CAN2 0x405 b3–4 (big-endian). Right is positive
+and left is negative. The degree scale and center are provisional.
+
+**Next step** — Send steering data from the ESP32-S3 over USB CDC so an
+aftermarket Android head unit can draw dynamic reversing guidelines.
+See the [implementation plan](android/PROTOCOL.md#planned-dynamic-reversing-guidelines).
+Current firmware and Kotlin examples do not provide this feature.
 
 ## Flashing the ESP32-S3
 

@@ -53,7 +53,7 @@ DBC / firmware mapping. Closing the driver door also set 0x415 b2.1.
 
 (Bit notation: bN.M = byte N, bit M with 7 = MSB.)
 
-Not found on either bus so far: steering angle (also not on CAN2 in P or R).
+The initial parked tests missed the [steering wheel angle](#steering-wheel-angle) on both buses.
 NM emulation of node 0x723 failed with a real TX error (tx_err +8) even on an idle
 bus — paused; see firmware/esp_can_slcan (N7xx command, latched, single-shot).
 
@@ -93,7 +93,7 @@ Same value as CAN1 0x370 (WHEEL_RPM_STATUS) wheel speeds / 128 (e.g. 0x0A3 vs 0x
 Cluster vs CAN2: 13/13.0, 17/16.1, 14/14.1, 18/17.3, 12/11.6, 14/13.4 km/h → the cluster
 reads ~3–5 % high (normal). Reverse: positive speed, gear nibble 7.
 0x415 and 0x435 stayed all-zero while driving: not speed.
-0x405 b3-4 and b6-7 (constant when parked) vary while driving: maybe torque/acceleration.
+0x405 b3–4 tracks steering wheel position. The meaning of b6–7 remains open.
 
 ## Parking brake (2026-12-18, `trace_pbrake_*`, marks in `temp-output/pbrake_marks.txt`)
 
@@ -183,3 +183,35 @@ b3 − 40 using the same 20 ms window. The three most frequent pairs were
 | 179 | 86.25 | 86 | 1,426 |
 | 180 | 87.00 | 87 | 513 |
 | 181 | 87.75 | 88 | 401 |
+
+## Steering wheel angle
+
+The driver confirmed the parking sequence after a lap of the parking lot.
+Times below are seconds from the first CAN1 0x380 frame in the speed capture.
+Both buses carry the same unsigned big-endian count, using zero-based bytes.
+
+| Bus | Message | Bytes | Rate | Previous DBC field |
+|---|---|---|---|---|
+| CAN1 | 0x380 | 1–2 | 100 Hz | `UNKNOWN_380_B1_B2` |
+| CAN2 | 0x405 | 3–4 | 10 Hz | `UNKNOWN_405_B3_B4` (previously little-endian) |
+
+| Time (s) | Gear and maneuver | Raw | Estimated wheel angle |
+|---:|---|---:|---:|
+| 103.1 | D, nearly straight | 2914 | +8.5° |
+| 107.0 | D, full right lock | 5056 | +544° |
+| 115.3 | Shift to R, still near right lock | 5050 | +542.5° |
+| 121.7 | R, full left lock | 720 | −540° |
+
+The left rear wheel was faster at 108.1 s (2.23 vs 1.53 km/h).
+The right rear wheel was faster at 123.1 s (1.98 vs 1.36 km/h).
+The count also changed with both rear wheels stopped at 104–105 s.
+This supports right-positive steering wheel position independent of travel direction.
+
+The DBC uses `(raw - 2880) * 0.25` degrees provisionally. The ±720° DBC
+bounds are nominal, not measured lock limits. Check straight ahead and
+known ±90° and ±180° positions before using degrees for camera calibration.
+
+In the initial stationary tests the count stayed at 2880. In the drive it
+first changed at 22.45 s, before 0x380 b0 bit 7 cleared at 27.19 s.
+Neither that bit nor a center reading establishes validity. Repeat a cold
+start and check steering before and after moving.

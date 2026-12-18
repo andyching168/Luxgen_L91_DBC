@@ -22,7 +22,7 @@ BO_ 1029 GEAR_BRAKE_STATUS: 8 GW
  SG_ TURN_LEFT_LAMP : 20|1@1+ (1,0) [0|1] "" HU
  SG_ TURN_LEFT_STALK : 22|1@1+ (1,0) [0|1] "" HU
  SG_ TURN_RIGHT_STALK : 23|1@1+ (1,0) [0|1] "" HU
- SG_ UNKNOWN_405_B3_B4 : 24|16@1+ (1,0) [0|65535] "" HU
+ SG_ STEERING_ANGLE : 31|16@0+ (0.25,-720) [-720|720] "deg" HU
  SG_ UNKNOWN_405_B6_B7 : 48|16@1+ (1,0) [0|65535] "" HU
 
 BO_ 1045 BODY_STATUS_415: 8 GW
@@ -102,7 +102,7 @@ BA_ "GenMsgCycleTime" BO_ 1826 1000;
 BA_ "GenMsgCycleTime" BO_ 1828 1000;
 BA_ "GenMsgCycleTime" BO_ 1832 1000;
 
-CM_ "Luxgen 7 MPV CAN2 = bus behind the original head unit, 500 kbit/s, read via the ESP32-S3 TWAI sniffer (TX GPIO5 / RX GPIO4). The original head unit is removed, so a reader must ACK (TWAI NORMAL mode) or it receives nothing. Most messages are the gateway (GW) forwarding CAN1 data; mappings were confirmed with simultaneous CAN1+CAN2 captures on 2026-12-17 (notes/can2_vs_can1.md). Not on CAN2: steering angle (checked in P and R), coolant temperature (no CAN2 byte followed the warm-up). Turn signals and head lights confirmed 2026-12-18 (0x405 / 0x425). Not on CAN2: fog lights, wipers. Odometer in 0x465. Vehicle speed confirmed 2026-12-18 (0x405, slow drive with cluster video). 0x415/0x435 stayed all-zero while driving too.";
+CM_ "Luxgen 7 MPV CAN2 = bus behind the original head unit, 500 kbit/s, read via the ESP32-S3 TWAI sniffer (TX GPIO5 / RX GPIO4). The original head unit is removed, so a reader must ACK (TWAI NORMAL mode) or it receives nothing. Most messages are the gateway (GW) forwarding CAN1 data; mappings were confirmed with simultaneous CAN1+CAN2 captures on 2026-12-17 (notes/can2_vs_can1.md). Steering wheel angle scale is provisional. Not on CAN2: coolant temperature (no CAN2 byte followed the warm-up). Turn signals and head lights confirmed 2026-12-18 (0x405 / 0x425). Not on CAN2: fog lights, wipers. Odometer in 0x465. Vehicle speed confirmed 2026-12-18 (0x405, slow drive with cluster video). 0x415/0x435 stayed all-zero while driving too.";
 CM_ BU_ GW "Gateway forwarding CAN1 (OBD bus) data to the head-unit bus.";
 CM_ BU_ HU "Head unit (original removed; ESP32/Android replacement listens).";
 CM_ BO_ 1029 "Vehicle speed + gear + brake + turn signals. Mirrors CAN1 0x340 b1 (low nibble), 0x360 bit42, 0x410 b0.1/b0.2 and 0x420 b1.1/b1.2.";
@@ -113,7 +113,7 @@ CM_ SG_ 1029 TURN_RIGHT_LAMP "Right indicator lamp, flashing (= CAN1 0x420 b1.1)
 CM_ SG_ 1029 GEAR "Gear lever, low nibble of byte 1 (the high nibble belongs to VEHICLE_SPEED). = CAN1 0x340 byte1 & 0x0F. Confirmed P/R/N/D only.";
 CM_ SG_ 1029 VEHICLE_SPEED "Vehicle speed, byte 0 + high nibble of byte 1, x0.125 km/h. = CAN1 0x370 wheel speeds / 128. Cluster shows ~3-5 % more (13/13.0, 17/16.1, 14/14.1, 18/17.3, 12/11.6 km/h). Positive in reverse too. Verified 2026-12-18 slow drive.";
 CM_ SG_ 1029 BRAKE_PRESSED "Brake pedal. = CAN1 0x360 bit42 (BRAKE_PRSSED). Edges matched within 0.1 s.";
-CM_ SG_ 1029 UNKNOWN_405_B3_B4 "Raw 0x0B 0x40 when parked; varies a lot while driving (0x02..0x13 in b3). Same bytes as CAN1 0x380 b1-2. Meaning unknown (torque/acceleration?).";
+CM_ SG_ 1029 STEERING_ANGLE "Steering wheel angle, right positive, left negative. Same as CAN1 0x380 b1-2. Provisional 0.25 deg/count, nominal center 2880. May stay at 2880 before driving. See notes/can2_vs_can1.md.";
 CM_ SG_ 1029 UNKNOWN_405_B6_B7 "Raw ~0x03E8 (1000) when parked, ~0x0339..0x0429 while driving. Same as CAN1 0x380 b3-4. Meaning unknown (centred on 1000: maybe longitudinal acceleration).";
 CM_ SG_ 1045 UNKNOWN_415_B2_1 "= CAN1 0x430 byte1 bit6 (not in old DBC). Set when the driver door closed (22:34:20). Meaning unknown.";
 CM_ BO_ 1061 "Door switches (1 = open) and exterior lights. Doors mirror CAN1 0x420 (BODY_ECU_STATUS), lights mirror CAN1 0x440, edges matched within 10 ms.";

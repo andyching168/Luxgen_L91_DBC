@@ -46,7 +46,7 @@ BO_ 880 WHEEL_SPEEDS: 8 XXX
  SG_ WHEEL_FL_SPEED : 55|16@0+ (0.0078125,0) [0|511.9921875] "km/h" XXX
 
 BO_ 896 STATUS_380: 8 XXX
- SG_ UNKNOWN_380_B1_B2 : 15|16@0+ (1,0) [0|65535] "" XXX
+ SG_ STEERING_ANGLE : 15|16@0+ (0.25,-720) [-720|720] "deg" XXX
  SG_ UNKNOWN_380_B3_B4 : 31|16@0+ (1,0) [0|65535] "" XXX
 
 BO_ 906 WHEEL_SPEEDS_38A: 8 XXX
@@ -129,7 +129,7 @@ BA_ "GenMsgCycleTime" BO_ 1296 100;
 BA_ "GenMsgCycleTime" BO_ 1312 100;
 BA_ "GenMsgCycleTime" BO_ 1792 1000;
 
-CM_ "Luxgen 7 MPV (2009-2014) CAN1 = OBD/body bus, 500 kbit/s, read listen-only on the OBD port. Based on reference/luxgen_m7_2009.dbc, corrected and extended 2026-12-17..19 (notes/can2_vs_can1.md). Removed from the old DBC: 0x39A STEERING_ANGLE_STATUS, 0x51A, 0x521, 0x57A, 0x34A (these IDs do not exist on this car; they came from another car's DBC), and the 0x340 multiplexer. Steering angle is not on CAN1 or CAN2. Comments say 'verified' only for signals checked on the car; everything else is carried over from the old DBC and unverified. Other IDs seen: 0x701-0x70C NM nodes, 0x7DF/0x7E8/0x7E9 OBD.";
+CM_ "Luxgen 7 MPV (2009-2014) CAN1 = OBD/body bus, 500 kbit/s, read listen-only on the OBD port. Based on reference/luxgen_m7_2009.dbc, corrected and extended 2026-12-17..19 (notes/can2_vs_can1.md). Removed from the old DBC: 0x39A STEERING_ANGLE_STATUS, 0x51A, 0x521, 0x57A, 0x34A (these IDs do not exist on this car; they came from another car's DBC), and the 0x340 multiplexer. Steering wheel angle scale is provisional. Comments say 'verified' only for signals checked on the car; everything else is carried over from the old DBC and unverified. Other IDs seen: 0x701-0x70C NM nodes, 0x7DF/0x7E8/0x7E9 OBD.";
 CM_ BO_ 809 "Coolant in byte 1.";
 CM_ SG_ 809 COOLANT_TEMP "Coolant temperature. Verified against OBD PID 05 polled on the same bus: 179->86.2 vs OBD 86, 180->87.0 vs 87, 181->87.8 vs 88 degC (2026-12-18). Not on CAN2.";
 CM_ SG_ 821 FUEL_LEVEL "Fuel level, byte 6. 181 -> 72 %, matched the gauge at ~3/4 (2026-12-17).";
@@ -148,7 +148,7 @@ CM_ SG_ 864 BRAKE_PRESSED "Brake pedal (old DBC BRAKE_PRSSED). Verified: = CAN2 
 CM_ SG_ 864 TCS_OFF_SWITCH "Old DBC TCS_ON_FF ('ON = 1, OFF = 0'), unverified.";
 CM_ BO_ 880 "Four wheel speeds, BE16 / 128 km/h each (corr >= 0.997 with vehicle speed). Which wheel is which is from the old DBC and unverified (old DBC had RR signed; it is not).";
 CM_ BO_ 896 "Old DBC EPB_STATUS/EPB_BRAKE (byte 2 bit 0) was wrong: that bit toggles in bursts, not with the parking brake. The parking brake is 0x450 PARKING_BRAKE.";
-CM_ SG_ 896 UNKNOWN_380_B1_B2 "= CAN2 0x405 b3-4. 0x0B40 parked, varies a lot while driving.";
+CM_ SG_ 896 STEERING_ANGLE "Steering wheel angle, right positive, left negative. Same as CAN2 0x405 b3-4. Provisional 0.25 deg/count, nominal center 2880. May stay at 2880 before driving. See notes/can2_vs_can1.md.";
 CM_ SG_ 896 UNKNOWN_380_B3_B4 "= CAN2 0x405 b6-7. ~1000 parked, ~825-1065 while driving (maybe longitudinal acceleration).";
 CM_ BO_ 906 "Two more speed signals, BE16 / 256 km/h (old DBC: 8-bit SPEED_FL at byte 0, SPEED_FR at byte 3). Unverified which wheel.";
 CM_ BO_ 1040 "Stalk / switch positions (old DBC CONSOLE_STATUS). Verified step by step 2026-12-18.";
