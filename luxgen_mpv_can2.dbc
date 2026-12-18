@@ -1,0 +1,150 @@
+VERSION "Luxgen 7 MPV CAN2 (head-unit bus) 2026-12-18"
+
+
+NS_ :
+    NS_DESC_
+    CM_
+    BA_DEF_
+    BA_
+    VAL_
+    BA_DEF_DEF_
+
+BS_:
+
+BU_: GW HU
+
+
+BO_ 1029 GEAR_BRAKE_STATUS: 8 GW
+ SG_ VEHICLE_SPEED : 7|12@0+ (0.125,0) [0|511.875] "km/h" HU
+ SG_ GEAR : 8|4@1+ (1,0) [0|15] "" HU
+ SG_ BRAKE_PRESSED : 16|1@1+ (1,0) [0|1] "" HU
+ SG_ TURN_RIGHT_LAMP : 18|1@1+ (1,0) [0|1] "" HU
+ SG_ TURN_LEFT_LAMP : 20|1@1+ (1,0) [0|1] "" HU
+ SG_ TURN_LEFT_STALK : 22|1@1+ (1,0) [0|1] "" HU
+ SG_ TURN_RIGHT_STALK : 23|1@1+ (1,0) [0|1] "" HU
+ SG_ UNKNOWN_405_B3_B4 : 24|16@1+ (1,0) [0|65535] "" HU
+ SG_ UNKNOWN_405_B6_B7 : 48|16@1+ (1,0) [0|65535] "" HU
+
+BO_ 1045 BODY_STATUS_415: 8 GW
+ SG_ UNKNOWN_415_B2_1 : 17|1@1+ (1,0) [0|1] "" HU
+
+BO_ 1061 DOOR_STATUS: 8 GW
+ SG_ DOOR_FL : 0|1@1+ (1,0) [0|1] "" HU
+ SG_ TAILGATE : 8|1@1+ (1,0) [0|1] "" HU
+ SG_ ANY_SIDE_DOOR_OPEN : 12|1@1+ (1,0) [0|1] "" HU
+ SG_ DOOR_FR : 14|1@1+ (1,0) [0|1] "" HU
+ SG_ DOOR_RL_COPY : 16|1@1+ (1,0) [0|1] "" HU
+ SG_ UNKNOWN_425_B2_2 : 18|1@1+ (1,0) [0|1] "" HU
+ SG_ DOOR_RL : 20|1@1+ (1,0) [0|1] "" HU
+ SG_ DOOR_RR : 22|1@1+ (1,0) [0|1] "" HU
+ SG_ POSITION_LIGHTS : 28|1@1+ (1,0) [0|1] "" HU
+ SG_ LOW_BEAM : 30|1@1+ (1,0) [0|1] "" HU
+ SG_ HIGH_BEAM : 54|1@1+ (1,0) [0|1] "" HU
+
+BO_ 1077 STATUS_435: 8 GW
+
+BO_ 1125 ENGINE_STATUS: 8 GW
+ SG_ ENGINE_RPM : 15|16@0+ (0.125,0) [0|8191.875] "rpm" HU
+ SG_ ODOMETER : 47|24@0+ (1,0) [0|16777215] "km" HU
+
+BO_ 1141 PANEL_BUTTONS: 8 Vector__XXX
+ SG_ BTN_RIGHT_BOTTOM : 2|1@1+ (1,0) [0|1] "" HU
+ SG_ BTN_RIGHT_MIDDLE : 3|1@1+ (1,0) [0|1] "" HU
+ SG_ BTN_RIGHT_TOP : 4|1@1+ (1,0) [0|1] "" HU
+ SG_ BTN_LEFT_BOTTOM : 5|1@1+ (1,0) [0|1] "" HU
+ SG_ BTN_LEFT_MIDDLE : 6|1@1+ (1,0) [0|1] "" HU
+ SG_ BTN_LEFT_TOP : 7|1@1+ (1,0) [0|1] "" HU
+ SG_ BTN_RADIO : 8|1@1+ (1,0) [0|1] "" HU
+ SG_ BTN_UP : 9|1@1+ (1,0) [0|1] "" HU
+ SG_ BTN_DOWN : 10|1@1+ (1,0) [0|1] "" HU
+ SG_ BTN_LEFT : 11|1@1+ (1,0) [0|1] "" HU
+ SG_ BTN_RIGHT : 12|1@1+ (1,0) [0|1] "" HU
+ SG_ KNOB_RIGHT : 13|1@1+ (1,0) [0|1] "" HU
+ SG_ KNOB_LEFT : 14|1@1+ (1,0) [0|1] "" HU
+ SG_ BTN_NAVI : 23|1@1+ (1,0) [0|1] "" HU
+ SG_ BTN_PLAY_PAUSE : 29|1@1+ (1,0) [0|1] "" HU
+ SG_ SWC_HANGUP : 53|1@1+ (1,0) [0|1] "" HU
+ SG_ SWC_ANSWER : 54|1@1+ (1,0) [0|1] "" HU
+ SG_ SWC_VOICE : 55|1@1+ (1,0) [0|1] "" HU
+
+BO_ 1173 STATUS_495: 8 GW
+
+BO_ 1824 NM_MASTER: 8 GW
+ SG_ NM_CMD : 8|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ NM_NODES_8_15 : 16|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ NM_NODES_0_7 : 24|8@1+ (1,0) [0|255] "" Vector__XXX
+
+BO_ 1825 NM_NODE_1: 8 Vector__XXX
+ SG_ NM_CMD : 8|8@1+ (1,0) [0|255] "" Vector__XXX
+
+BO_ 1826 NM_NODE_2: 8 Vector__XXX
+ SG_ NM_CMD : 8|8@1+ (1,0) [0|255] "" Vector__XXX
+
+BO_ 1828 NM_NODE_4: 8 Vector__XXX
+ SG_ NM_CMD : 8|8@1+ (1,0) [0|255] "" Vector__XXX
+
+BO_ 1832 NM_NODE_8: 8 Vector__XXX
+ SG_ NM_CMD : 8|8@1+ (1,0) [0|255] "" Vector__XXX
+
+
+BA_DEF_ BO_ "GenMsgCycleTime" INT 0 65535;
+BA_DEF_DEF_ "GenMsgCycleTime" 0;
+BA_ "GenMsgCycleTime" BO_ 1029 100;
+BA_ "GenMsgCycleTime" BO_ 1045 200;
+BA_ "GenMsgCycleTime" BO_ 1061 200;
+BA_ "GenMsgCycleTime" BO_ 1077 500;
+BA_ "GenMsgCycleTime" BO_ 1125 200;
+BA_ "GenMsgCycleTime" BO_ 1141 200;
+BA_ "GenMsgCycleTime" BO_ 1173 200;
+BA_ "GenMsgCycleTime" BO_ 1824 1000;
+BA_ "GenMsgCycleTime" BO_ 1825 1000;
+BA_ "GenMsgCycleTime" BO_ 1826 1000;
+BA_ "GenMsgCycleTime" BO_ 1828 1000;
+BA_ "GenMsgCycleTime" BO_ 1832 1000;
+
+CM_ "Luxgen 7 MPV CAN2 = bus behind the original head unit, 500 kbit/s, read via the ESP32-S3 TWAI sniffer (TX GPIO5 / RX GPIO4). The original head unit is removed, so a reader must ACK (TWAI NORMAL mode) or it receives nothing. Most messages are the gateway (GW) forwarding CAN1 data; mappings were confirmed with simultaneous CAN1+CAN2 captures on 2026-12-17 (notes/can2_vs_can1.md). Not on CAN2: steering angle (checked in P and R), coolant temperature (no CAN2 byte followed the warm-up). Turn signals and head lights confirmed 2026-12-18 (0x405 / 0x425). Not on CAN2: fog lights, wipers. Odometer in 0x465. Vehicle speed confirmed 2026-12-18 (0x405, slow drive with cluster video). 0x415/0x435 stayed all-zero while driving too.";
+CM_ BU_ GW "Gateway forwarding CAN1 (OBD bus) data to the head-unit bus.";
+CM_ BU_ HU "Head unit (original removed; ESP32/Android replacement listens).";
+CM_ BO_ 1029 "Vehicle speed + gear + brake + turn signals. Mirrors CAN1 0x340 b1 (low nibble), 0x360 bit42, 0x410 b0.1/b0.2 and 0x420 b1.1/b1.2.";
+CM_ SG_ 1029 TURN_LEFT_STALK "Turn stalk in the left position (= CAN1 0x410 b0.1, old DBC LEFT_SIGNAL_SWITCH). Steady while held; 0 for hazards. Verified 2026-12-18.";
+CM_ SG_ 1029 TURN_RIGHT_STALK "Turn stalk in the right position (= CAN1 0x410 b0.2). Verified 2026-12-18.";
+CM_ SG_ 1029 TURN_LEFT_LAMP "Left indicator lamp, flashes ~0.35 s on / 0.35 s off (= CAN1 0x420 b1.2 LEFT_SIGNAL_STATUS). Also flashes for hazards.";
+CM_ SG_ 1029 TURN_RIGHT_LAMP "Right indicator lamp, flashing (= CAN1 0x420 b1.1). Hazard = both lamps flashing with neither stalk bit set.";
+CM_ SG_ 1029 GEAR "Gear lever, low nibble of byte 1 (the high nibble belongs to VEHICLE_SPEED). = CAN1 0x340 byte1 & 0x0F. Confirmed P/R/N/D only.";
+CM_ SG_ 1029 VEHICLE_SPEED "Vehicle speed, byte 0 + high nibble of byte 1, x0.125 km/h. = CAN1 0x370 wheel speeds / 128. Cluster shows ~3-5 % more (13/13.0, 17/16.1, 14/14.1, 18/17.3, 12/11.6 km/h). Positive in reverse too. Verified 2026-12-18 slow drive.";
+CM_ SG_ 1029 BRAKE_PRESSED "Brake pedal. = CAN1 0x360 bit42 (BRAKE_PRSSED). Edges matched within 0.1 s.";
+CM_ SG_ 1029 UNKNOWN_405_B3_B4 "Raw 0x0B 0x40 when parked; varies a lot while driving (0x02..0x13 in b3). Same bytes as CAN1 0x380 b1-2. Meaning unknown (torque/acceleration?).";
+CM_ SG_ 1029 UNKNOWN_405_B6_B7 "Raw ~0x03E8 (1000) when parked, ~0x0339..0x0429 while driving. Same as CAN1 0x380 b3-4. Meaning unknown (centred on 1000: maybe longitudinal acceleration).";
+CM_ SG_ 1045 UNKNOWN_415_B2_1 "= CAN1 0x430 byte1 bit6 (not in old DBC). Set when the driver door closed (22:34:20). Meaning unknown.";
+CM_ BO_ 1061 "Door switches (1 = open) and exterior lights. Doors mirror CAN1 0x420 (BODY_ECU_STATUS), lights mirror CAN1 0x440, edges matched within 10 ms.";
+CM_ SG_ 1061 POSITION_LIGHTS "Parking/position lights on (also in AUTO when dark). = CAN1 0x440 b0.1. Verified step by step 2026-12-18.";
+CM_ SG_ 1061 LOW_BEAM "Low beam on (also in AUTO when dark). = CAN1 0x440 b0.4. Verified step by step 2026-12-18.";
+CM_ SG_ 1061 HIGH_BEAM "High beam indicator. = CAN1 0x440 b0.3; matched the blue cluster icon on video 2026-12-18.";
+CM_ SG_ 1061 DOOR_FL "Driver door. Verified one door at a time (2026-12-17 22:34).";
+CM_ SG_ 1061 ANY_SIDE_DOOR_OPEN "1 while any side door is open (rose for the driver door AND for the right rear door; not for the tailgate). Earlier mistaken for the driver door because the driver door was always open in the sequential tests. Same timing as CAN1 0x420 byte1 bit5/bit3 in those tests, so the old CAN1 DOOR_FL_STATUS may be this summary bit too (unverified).";
+CM_ SG_ 1061 DOOR_FR "Front passenger door. Verified one door at a time (22:33). = CAN1 0x420 DOOR_FR_STATUS (byte1 bit4).";
+CM_ SG_ 1061 DOOR_RL "Left rear door. Verified one door at a time (22:33). = CAN1 0x420 DOOR_RL_STATUS (byte2 bit2).";
+CM_ SG_ 1061 DOOR_RL_COPY "Left rear door, follows DOOR_RL about 1 s later (= CAN1 0x420 byte2 bit0).";
+CM_ SG_ 1061 DOOR_RR "Right rear door. Verified one door at a time (22:34). = CAN1 0x420 DOOR_RR_STATUS (byte2 bit3).";
+CM_ SG_ 1061 TAILGATE "Tailgate. Verified alone (single-door capture 22:2x). Does not set ANY_SIDE_DOOR_OPEN. = CAN1 0x420 DOOR_BACK_DOOR_STATUS (byte2 bit6).";
+CM_ SG_ 1061 UNKNOWN_425_B2_2 "= CAN1 0x420 byte2 bit1 (not in old DBC). Goes high ~1 s before the right rear door bit and drops ~1 s after it closes; also pulses with the tailgate.";
+CM_ BO_ 1077 "All zero in every capture so far (all parked). Candidate for vehicle speed / Side View+ data.";
+CM_ SG_ 1125 ENGINE_RPM "Engine speed. x0.125 matches CAN1 0x340 b6-7 x2 (corr 0.95, median diff 12 rpm).";
+CM_ SG_ 1125 ODOMETER "Odometer, whole km. = CAN1 0x450 b1-3. 170776 on 2026-12-17, 170793 on 2026-12-18 (+17 km, matching trip A +17.5 / trip B +17.6 on CAN1); went 170793 -> 170794 during the slow drive. Cluster shows 17x,xxx km (owner, 2026-12-19): consistent; exact digits not compared.";
+CM_ BO_ 1141 "Head-unit button panel + steering-wheel buttons. Bit mapping taken from the esp_can firmware (andyching168/esp_can), which turns these into keyboard keys. Enter = KNOB_LEFT and KNOB_RIGHT together (0x60).";
+CM_ BO_ 1173 "Raw 41 00 .. constant so far. Meaning unknown.";
+CM_ BO_ 1824 "Network management master. Sent every 1 s; every present node answers right after it.";
+CM_ SG_ 1824 NM_NODES_0_7 "Bitmap of present nodes 0-7 (bit n = node 0x720+n). Observed 0x17 = nodes 0,1,2,4; node 3 (0x723, probably the original head unit) missing.";
+CM_ SG_ 1824 NM_NODES_8_15 "Bitmap of present nodes 8-15. Observed 0x01 = node 8.";
+CM_ SG_ 1824 NM_CMD "Always 0x06 so far.";
+
+VAL_ 1029 GEAR 0 "P" 4 "N" 5 "D" 7 "R" ;
+VAL_ 1061 DOOR_FL 0 "closed" 1 "open" ;
+VAL_ 1061 ANY_SIDE_DOOR_OPEN 0 "all closed" 1 "open" ;
+VAL_ 1061 DOOR_FR 0 "closed" 1 "open" ;
+VAL_ 1061 DOOR_RL 0 "closed" 1 "open" ;
+VAL_ 1061 DOOR_RR 0 "closed" 1 "open" ;
+VAL_ 1061 TAILGATE 0 "closed" 1 "open" ;
+VAL_ 1061 POSITION_LIGHTS 0 "off" 1 "on" ;
+VAL_ 1061 LOW_BEAM 0 "off" 1 "on" ;
+VAL_ 1061 HIGH_BEAM 0 "off" 1 "on" ;

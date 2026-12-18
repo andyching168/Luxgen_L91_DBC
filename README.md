@@ -1,0 +1,58 @@
+# Luxgen_L91_DBC
+
+CAN bus decoding for the **Luxgen 7 MPV (2009–2014, L91)**, by reverse engineering on a real car.
+
+- **CAN1** is the OBD/body bus at 500 kbit/s. It was read with a CANable 2.0 (gs_usb → SocketCAN, listen-only).
+- **CAN2** is the bus behind the original head unit, also 500 kbit/s. It was read with an ESP32-S3 (TWAI) that replaces the head unit.
+
+The original head unit has been removed, so **CAN2 needs a node that ACKs**: a listen-only reader sees nothing. Most CAN2 traffic is the gateway forwarding CAN1 data.
+
+## Files
+
+| Path | What |
+|---|---|
+| [`luxgen_mpv_can2.dbc`](luxgen_mpv_can2.dbc) | **CAN2 (head-unit bus) DBC**, 12 messages and 48 signals, `cantools` strict-valid |
+| [`notes/can2_vs_can1.md`](notes/can2_vs_can1.md) | All findings: CAN2↔CAN1 mapping, test method, timings, and the CAN1-only signals |
+| [`reference/luxgen_m7_2009.dbc`](reference/luxgen_m7_2009.dbc) | Older CAN1 DBC from [QTdashboard](https://github.com/andyching168/QTdashboard), unchanged. Corrections are in the notes |
+| [`firmware/esp_can_slcan/`](firmware/esp_can_slcan) | ESP32-S3 firmware: CAN2 button panel → USB HID keyboard, SLCAN sniffer, and JSON vehicle-state events over USB CDC |
+| [`firmware/build_esp_can_slcan/`](firmware/build_esp_can_slcan) | Prebuilt binaries. See *Flashing* below |
+| [`android/PROTOCOL.md`](android/PROTOCOL.md), [`VehicleSerial.kt`](android/VehicleSerial.kt) | How an Android head-unit app reads the ESP32's JSON stream. The Kotlin sample hasn't been compiled |
+| [`tools/`](tools) | `drive_record.py` records a dashboard webcam, CAN1 and CAN2 on one clock. `dual_capture.py` records CAN1 and CAN2 |
+| [`.claude/skills/`](.claude/skills) | CSS Electronics' CAN reverse-engineering skills (MIT, see `LICENSE-CSS-Electronics`), extended with SocketCAN and SLCAN backends |
+
+## CAN2 signals (verified)
+
+| Signal | Message | Notes |
+|---|---|---|
+| Vehicle speed | 0x405 b0 + b1[7:4], ×0.125 km/h | = CAN1 0x370 wheel speed / 128. The cluster reads ~1 km/h higher at low speed |
+| Gear | 0x405 b1[3:0] | 0 P, 4 N, 5 D, 7 R |
+| Brake pedal | 0x405 b2.0 | |
+| Turn signals | 0x405 b2.6/b2.7 (stalk L/R), b2.4/b2.2 (lamp L/R, flashing) | Hazard = both lamps with no stalk bit |
+| Doors | 0x425 | Driver, passenger, rear left, rear right, tailgate, plus an "any side door" bit |
+| Parking lights / low beam / high beam | 0x425 b3.4 / b3.6 / b6.6 | AUTO at night sets parking lights and low beam |
+| Engine RPM | 0x465 b1-2 BE, ×0.125 | |
+| Odometer | 0x465 b5-7 BE, km | |
+| Button panel + steering-wheel buttons | 0x475 | |
+| Network management | 0x720–0x728 | Node 0x723 (original head unit) is missing |
+
+**CAN1 only** (not forwarded to CAN2): coolant temperature, parking brake (0x450 b0.7), driver seatbelt (0x450 b0.5), trip meters (0x450 b4-7), fog lights, wipers. Not on either bus: steering angle, CD eject button.
+
+Bit notation: `bN.M` = byte N, bit M (7 = MSB).
+
+## Flashing the ESP32-S3
+
+```bash
+esptool --chip esp32s3 --before no-reset --after watchdog-reset write-flash \
+  0x0 firmware/build_esp_can_slcan/bootloader.bin 0x8000 firmware/build_esp_can_slcan/partitions.bin \
+  0xe000 firmware/build_esp_can_slcan/boot_app0.bin 0x10000 firmware/build_esp_can_slcan/odo/firmware.bin
+```
+
+Hold BOOT while plugging the ESP32 in to enter download mode.
+
+**After flashing, switch the ignition off and on again.** While the ESP32 is in download mode it doesn't ACK, and with no ACKer on CAN2 the gateway stops sending on that bus.
+
+The `odo/` build is the current source and adds the `odo` field. It has been built but not yet run on the car; the build before it was verified on the car.
+
+## Status
+
+Work in progress. Everything above was checked on one car, parked or at parking-lot speeds (≤ 20 km/h). Use at your own risk. The firmware never transmits data frames on CAN2 unless the NM experiment is started by hand with `N7xx`.

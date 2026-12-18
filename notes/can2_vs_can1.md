@@ -1,0 +1,150 @@
+# CAN2 (head-unit bus) vs CAN1 (OBD bus) — 2026-12-17
+
+CAN2 read via ESP32-S3 TWAI (TX GPIO5 / RX GPIO4, 500k). **Needs ACK mode**: the
+original head unit is gone, so the ESP32 is the only node that ACKs; listen-only
+sees nothing. ~42 frames/s, 12 IDs. Captures: `temp-output/trace_can2_steer.csv`
+(CAN2), `temp-output/trace_{idle_engine_on,steer_sweep,steer_reverse}.csv` (CAN1).
+CAN1 and CAN2 were NOT captured at the same time — byte matches are by content.
+
+| CAN2 | Rate | Content | Same as on CAN1 |
+|---|---|---|---|
+| 0x405 b1 | 10 Hz | gear: 0 = P, 7 = R | 0x340 b0 (TRANS mode, "R-7") |
+| 0x405 b2 | | 0/1, set 10.5 s → 72.4 s around the R-gear test; likely brake pedal (unconfirmed) | brake bit 0x360 bit42 (CAN1 was 1 for the whole R capture) |
+| 0x405 b3-4 | | `0B 40` constant | 0x380 b1-2 |
+| 0x405 b6-7 | | `03 E8` / `03 E3` (alternates) | 0x380 b3-4 (same two values) |
+| 0x465 b1-2 | 5 Hz | BE16, ≈ engine RPM × 8 (idle ~6200 → 775 rpm; dips when steering loads the engine) | RPM is 0x340 b6-7 ×2 on CAN1 (scale differs; not time-aligned) |
+| 0x465 b4 | | `40` constant | — |
+| 0x465 b5-7 | | odometer, km (`02 9B 18` = 170776) — see below | 0x450 b1-3 (old DBC: SEATBELT_STATUS) |
+| 0x425 | 5 Hz | `40 00 00 51 11 36 00 00` constant | no clear match |
+| 0x495 | 5 Hz | `41 00 ..` constant | no clear match |
+| 0x475 | 5 Hz | button panel (esp_can mapping) | CAN2 only |
+| 0x415, 0x435 | 5 / 2 Hz | all zero in this capture | CAN1 0x410 / 0x430 are also all-zero |
+| 0x720-0x728 | 1 Hz | NM: master 0x720 b2-3 = present-node bitmap (`01 17` → nodes 0,1,2,4,8; node 3 missing) | same scheme on CAN1 0x700-0x70C (`17 1F`) |
+
+## Doors — confirmed with a SIMULTANEOUS CAN1+CAN2 capture (2026-12-17 22:02)
+
+`temp-output/trace_doors_can1.csv` + `trace_doors_can2.csv` (tools/dual_capture.py).
+Every CAN2 edge matched a CAN1 edge within 10 ms. Door order in the test: driver
+open → FR → RL → RR → tailgate (3 s) → close RR → RL → FR → driver. 1 = open.
+CAN1 names are from the old luxgen_m7_2009.dbc (its door bits were right).
+
+**Correction (single-door test, 22:3x, `trace_can2_doors_single.csv`):** b1.4 is NOT the
+driver door. It went high together with the right rear door (b2.6) while b0.0 stayed
+low, and went high again with the driver door. **b0.0 = driver door, b1.4 = any side
+door open** (not the tailgate). The sequential tests below couldn't tell them apart
+because the driver door was open the whole time. The old CAN1 DOOR_FL_STATUS (0x420
+b1.5) had the same timing in those tests, so it may also be a summary bit (unverified).
+**Final check, one door per round (22:33–22:34, raw 0x425 logger):**
+front passenger → b1.6 (+b1.4); left rear → b2.4 (+b2.0 ~1 s later, +b1.4);
+right rear → b2.6 (+b1.4, b2.2 brackets it by ~1 s); driver → b0.0 (+b1.4);
+tailgate → b1.0 only (from the 22:2x single-door capture). All five match the
+DBC / firmware mapping. Closing the driver door also set 0x415 b2.1.
+
+| CAN2 0x425 | = CAN1 0x420 | Meaning | Test edges (s) |
+|---|---|---|---|
+| b0.0 and b1.4 | b1.5 (DOOR_FL_STATUS; b1.3 is a copy) | b0.0 driver door, b1.4 any side door (see correction) | 28.8 open, 75.2 close |
+| b1.6 | b1.4 (DOOR_FR_STATUS) | front passenger door | 37.2 / 67.6 |
+| b2.4 | b2.2 (DOOR_RL_STATUS) | left rear door | 40.8 / 65.3 |
+| b2.0 | b2.0 (not in DBC, copy of RL) | left rear door | 40.8 / 65.2 |
+| b2.6 | b2.3 (DOOR_RR_STATUS) | right rear door | 45.5 / 62.3 |
+| b1.0 | b2.6 (DOOR_BACK_DOOR_STATUS) | tailgate | 50.4 / 53.7 |
+| b2.2 | b2.1 (not in DBC) | unknown — short pulses around rear-door events | 44.7–45.1, 45.5–64.0, 67.6–68.2 |
+| 0x415 b2.1 | 0x430 b1.6 (not in DBC) | unknown — 23.0→1, 44.2→0, 75.6→1 | |
+
+(Bit notation: bN.M = byte N, bit M with 7 = MSB.)
+
+Not found on either bus so far: steering angle (also not on CAN2 in P or R).
+NM emulation of node 0x723 failed with a real TX error (tx_err +8) even on an idle
+bus — paused; see firmware/esp_can_slcan (N7xx command, latched, single-shot).
+
+To confirm the matches properly: capture CAN1 (CANable) and CAN2 (ESP32) at the
+same time through a USB hub, then correlate in time.
+
+## Lights and turn signals (2026-12-18, video + CAN1 + CAN2, tools/drive_record.py)
+
+`trace_lights_*` (free order, video-checked) and `trace_lights2_*` (step by step with
+marks in `temp-output/lights2_marks.txt`). Times are seconds from the start of each capture.
+
+| Function | CAN2 | CAN1 | Evidence |
+|---|---|---|---|
+| Left turn stalk | 0x405 b2.6 | 0x410 b0.1 (old DBC LEFT_SIGNAL_SWITCH) | 45.9–49.8, left arrow on video |
+| Right turn stalk | 0x405 b2.7 | 0x410 b0.2 | 51.0–55.1 |
+| Left indicator lamp (flashing, ~0.7 s period) | 0x405 b2.4 | 0x420 b1.2 (old DBC ✓) | |
+| Right indicator lamp | 0x405 b2.2 | 0x420 b1.1 | |
+| Hazard | both lamps, no stalk bit | same | 56.4–60.1 |
+| Position lights | 0x425 b3.4 | 0x440 b0.1; switch 0x410 b0.3 | on at 22.7 (step 2) |
+| Low beam | 0x425 b3.6 | 0x440 b0.4; switch 0x410 b0.6 | on at 32.8 (step 3) |
+| High beam | 0x425 b6.6 | 0x440 b0.3; stalk 0x410 b0.4/b0.5 | 23.9–25.9, blue icon on video |
+| AUTO switch position | — | 0x420 b2.4 | 73.5–91.7; at night AUTO sets pos + low |
+| Front fog | — | 0x440 b0.0 (button pulses 0x420 b0.5) | 47.7–67.4, green icon on video |
+| Rear fog | — | 0x420 b1.6 | 48.5–68.1 |
+| Wiper single wipe (mist) | — | 0x410 b1.7 | 98.4–98.8 |
+| Wiper intermittent | — | 0x410 b1.5 (+0x420 b3.3/b3.4 pulses = wiper motor?) | 101.5–106.2 |
+
+The earlier "constant" 0x425 b3 = 0x51 was just the lights being on (AUTO at night).
+
+## Vehicle speed (2026-12-18 slow drive, `trace_speed_*` + `video_speed.mkv`)
+
+**CAN2 0x405 byte0 + high nibble of byte1 = speed, 12 bit × 0.125 km/h.** The low
+nibble of byte1 is the gear code: that is why byte1 only ever showed 0/4/5/7 while
+parked. Before this, the firmware and DBC read the whole byte as the gear, so it would
+have shown "-" whenever the car was moving. Fixed in both.
+Same value as CAN1 0x370 (WHEEL_RPM_STATUS) wheel speeds / 128 (e.g. 0x0A3 vs 0x0A3E).
+Cluster vs CAN2: 13/13.0, 17/16.1, 14/14.1, 18/17.3, 12/11.6, 14/13.4 km/h → the cluster
+reads ~3–5 % high (normal). Reverse: positive speed, gear nibble 7.
+0x415 and 0x435 stayed all-zero while driving: not speed.
+0x405 b3-4 and b6-7 (constant when parked) vary while driving: maybe torque/acceleration.
+
+## Parking brake (2026-12-18, `trace_pbrake_*`, marks in `temp-output/pbrake_marks.txt`)
+
+**CAN1 0x450 byte0 bit7 = parking brake applied (1) / released (0).** Edges: 7.2 ↓ release
+(step 1), 19.5 ↑ apply (step 2), 30.1 ↓ / 36.1 ↑ (step 3, "release, wait 3 s, apply").
+Each edge fell inside a brake-pedal press (0x360 bit42 / CAN2 0x405 b2.0). The old DBC
+calls 0x450 SEATBELT_STATUS, so it has never had this bit.
+**Not on CAN2**: no CAN2 bit changed at those times (CAN2 0x465 b5-7 mirrors 0x450 b1-3
+only, not b0). The head-unit app can't get it through the CAN2 ESP32.
+Also seen: CAN1 0x460 b0.0-0.3 active 8.9–16.5 and 37.3–39.3 (meaning unknown).
+The parking-brake warning light is outside the webcam view.
+
+## Driver seatbelt (2026-12-18, `trace_belt_*`, marks in `temp-output/belt_marks.txt`)
+
+**CAN1 0x450 byte0 bit5 = driver seatbelt unbuckled (1) / buckled (0).** ↑ 3.5 s
+(unbuckled, step 1 mark 14.5), ↓ 19.3 s (buckled, step 2 mark 25.0). The car only has a
+driver belt sensor (no passenger/rear sensors, per owner). **Not on CAN2** (nothing but
+RPM bits changed there). 0x450 byte0 is a CAN1-only status byte: b0.5 belt, b0.7
+parking brake. CAN1 0x460 b0.0-0.3 changed again at 25.6 s (also active during the
+parking-brake test): possibly the warning chime, unverified.
+
+## CD eject button (2026-12-18, `trace_eject_*`)
+
+Pressed 3× (~1 s each) within 0–24 s: **no change on CAN2** (0x475 button panel stayed
+the same) **or on CAN1** (only coolant 0x329 b1 noise, OBD replies 0x7E8 and 0x405 b4).
+The eject button isn't sent on either bus: probably wired straight to the original
+head unit / CD mechanism.
+
+## Odometer and trip meters (found 2026-12-19 in the existing captures)
+
+Monotonic counters, compared across every capture:
+
+| Field | 2026-12-17 | 2026-12-18 before drive | after slow drive | Meaning |
+|---|---|---|---|---|
+| CAN1 0x450 b1-3 BE = CAN2 0x465 b5-7 | 170776 | 170793 | 170794 | **odometer, km** |
+| CAN1 0x450 b4-5 BE | 1729 | 1904 | 1907 | **trip A?, 0.1 km** (+17.5 km, +0.3 km) |
+| CAN1 0x450 b6-7 BE | 959 | 1135 | 1138 | **trip B?, 0.1 km** (+17.6 km, +0.3 km) |
+
+All three moved by the same ~17 km between the two days, and by 0.3 km / 1 km during
+the ~3 min parking-lot drive. Only the odometer is forwarded to CAN2; the trip meters are
+CAN1 only. Owner confirmed the cluster ODO is "17x,xxx km" (2026-12-19). Which trip is A or B, and the exact ODO digits, are not yet
+checked: read the cluster ODO/TRIP once. (0x450 byte0 = belt b0.5 / parking brake b0.7.)
+
+## Next time in the car (not yet tested)
+
+Luxgen 7 MPV has **Side View+**: signalling switches the head unit to the blind-spot
+camera, so the original head unit needed the turn-signal state (and probably speed,
+since such systems usually only work at low speed). All CAN2 captures so far were
+parked with no indicators, so:
+
+1. ~~Turn signals / lights~~ done 2026-12-18 (see above).
+2. ~~Vehicle speed~~ done 2026-12-18 (see above).
+3. If turn signals/speed are on CAN2, add them to `luxgen_mpv_can2.dbc` and to the
+   ESP32 JSON (`firmware/esp_can_slcan`, `trackState()`), and to android/PROTOCOL.md.
