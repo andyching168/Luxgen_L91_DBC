@@ -13,7 +13,8 @@ The original head unit has been removed, so **CAN2 needs a node that ACKs**: a l
 |---|---|
 | [`luxgen_mpv_can2.dbc`](luxgen_mpv_can2.dbc) | **CAN2 (head-unit bus) DBC**, 12 messages and 48 signals, `cantools` strict-valid |
 | [`notes/can2_vs_can1.md`](notes/can2_vs_can1.md) | All findings: CAN2↔CAN1 mapping, test method, timings, and the CAN1-only signals |
-| [`reference/luxgen_m7_2009.dbc`](reference/luxgen_m7_2009.dbc) | Older CAN1 DBC from [QTdashboard](https://github.com/andyching168/QTdashboard), unchanged. Corrections are in the notes |
+| [`luxgen_mpv_can1.dbc`](luxgen_mpv_can1.dbc) | **CAN1 (OBD/body bus) DBC**, corrected and extended: speed, gear, rpm, coolant, fuel, lights, wipers, parking brake, seatbelt, odometer, trip meters |
+| [`reference/luxgen_m7_2009.dbc`](reference/luxgen_m7_2009.dbc) | The original CAN1 DBC from [QTdashboard](https://github.com/andyching168/QTdashboard), unchanged, kept for reference |
 | [`firmware/esp_can_slcan/`](firmware/esp_can_slcan) | ESP32-S3 firmware: CAN2 button panel → USB HID keyboard, SLCAN sniffer, and JSON vehicle-state events over USB CDC |
 | [`firmware/build_esp_can_slcan/`](firmware/build_esp_can_slcan) | Prebuilt binaries. See *Flashing* below |
 | [`android/PROTOCOL.md`](android/PROTOCOL.md), [`VehicleSerial.kt`](android/VehicleSerial.kt) | How an Android head-unit app reads the ESP32's JSON stream. The Kotlin sample hasn't been compiled |

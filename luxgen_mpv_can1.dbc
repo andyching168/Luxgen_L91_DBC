@@ -1,0 +1,196 @@
+VERSION "Luxgen 7 MPV CAN1 (OBD/body bus) 2026-12-19"
+
+
+NS_ :
+    NS_DESC_
+    CM_
+    BA_DEF_
+    BA_
+    VAL_
+    BA_DEF_DEF_
+
+BS_:
+
+BU_: XXX
+
+
+BO_ 790 ENGINE_316: 8 XXX
+
+BO_ 809 ENGINE_TEMP: 8 XXX
+ SG_ COOLANT_TEMP : 15|8@0+ (0.75,-48) [-48|143.25] "degC" XXX
+
+BO_ 821 THROTTLE_FUEL_STATUS: 8 XXX
+ SG_ CRUISE_SWITCH : 2|1@0+ (1,0) [0|1] "" XXX
+ SG_ CRUISE_ENABLED : 4|1@0+ (1,0) [0|1] "" XXX
+ SG_ THROTTLE_POS : 24|8@1+ (1,0) [0|255] "" XXX
+ SG_ THROTTLE_PEDAL_POS : 32|8@1+ (1,0) [0|255] "" XXX
+ SG_ FUEL_LEVEL : 55|8@0+ (0.3984,0) [0|101.6] "%" XXX
+
+BO_ 832 GEAR_RPM_STATUS: 8 XXX
+ SG_ TRANS_GEAR : 0|3@1+ (1,0) [0|7] "" XXX
+ SG_ TRANS_B0_BIT3 : 3|1@1+ (1,0) [0|1] "" XXX
+ SG_ GEAR_LEVER : 8|4@1+ (1,0) [0|15] "" XXX
+ SG_ ENGINE_RPM : 55|16@0+ (2,0) [0|131070] "rpm" XXX
+
+BO_ 848 STATUS_350: 8 XXX
+
+BO_ 864 SPEED_BRAKE_STATUS: 8 XXX
+ SG_ VEHICLE_SPEED : 7|16@0+ (0.0078125,0) [0|511.9921875] "km/h" XXX
+ SG_ BRAKE_PRESSED : 42|1@0+ (1,0) [0|1] "" XXX
+ SG_ TCS_OFF_SWITCH : 45|1@0+ (1,0) [0|1] "" XXX
+
+BO_ 880 WHEEL_SPEEDS: 8 XXX
+ SG_ WHEEL_RR_SPEED : 7|16@0+ (0.0078125,0) [0|511.9921875] "km/h" XXX
+ SG_ WHEEL_RL_SPEED : 23|16@0+ (0.0078125,0) [0|511.9921875] "km/h" XXX
+ SG_ WHEEL_FR_SPEED : 39|16@0+ (0.0078125,0) [0|511.9921875] "km/h" XXX
+ SG_ WHEEL_FL_SPEED : 55|16@0+ (0.0078125,0) [0|511.9921875] "km/h" XXX
+
+BO_ 896 STATUS_380: 8 XXX
+ SG_ UNKNOWN_380_B1_B2 : 15|16@0+ (1,0) [0|65535] "" XXX
+ SG_ UNKNOWN_380_B3_B4 : 31|16@0+ (1,0) [0|65535] "" XXX
+
+BO_ 906 WHEEL_SPEEDS_38A: 8 XXX
+ SG_ SPEED_38A_A : 7|16@0+ (0.00390625,0) [0|255.99609375] "km/h" XXX
+ SG_ SPEED_38A_B : 31|16@0+ (0.00390625,0) [0|255.99609375] "km/h" XXX
+
+BO_ 1040 STALK_SWITCHES: 8 XXX
+ SG_ TURN_LEFT_STALK : 1|1@0+ (1,0) [0|1] "" XXX
+ SG_ TURN_RIGHT_STALK : 2|1@0+ (1,0) [0|1] "" XXX
+ SG_ POSITION_LIGHT_SWITCH : 3|1@0+ (1,0) [0|1] "" XXX
+ SG_ HIGH_BEAM_STALK_A : 4|1@0+ (1,0) [0|1] "" XXX
+ SG_ HIGH_BEAM_STALK_B : 5|1@0+ (1,0) [0|1] "" XXX
+ SG_ LOW_BEAM_SWITCH : 6|1@0+ (1,0) [0|1] "" XXX
+ SG_ STALK_ACTIVE_B0_7 : 7|1@0+ (1,0) [0|1] "" XXX
+ SG_ WIPER_INTERMITTENT : 13|1@0+ (1,0) [0|1] "" XXX
+ SG_ WIPER_MIST : 15|1@0+ (1,0) [0|1] "" XXX
+
+BO_ 1056 BODY_ECU_STATUS: 8 XXX
+ SG_ FRONT_FOG_BUTTON : 5|1@0+ (1,0) [0|1] "" XXX
+ SG_ TURN_RIGHT_LAMP : 9|1@0+ (1,0) [0|1] "" XXX
+ SG_ TURN_LEFT_LAMP : 10|1@0+ (1,0) [0|1] "" XXX
+ SG_ DOOR_FL_STATUS : 13|1@0+ (1,0) [0|1] "" XXX
+ SG_ DOOR_FR_STATUS : 12|1@0+ (1,0) [0|1] "" XXX
+ SG_ REAR_FOG_LAMP : 14|1@0+ (1,0) [0|1] "" XXX
+ SG_ DOOR_RL_COPY : 16|1@0+ (1,0) [0|1] "" XXX
+ SG_ UNKNOWN_420_B2_1 : 17|1@0+ (1,0) [0|1] "" XXX
+ SG_ DOOR_RL_STATUS : 18|1@0+ (1,0) [0|1] "" XXX
+ SG_ DOOR_RR_STATUS : 19|1@0+ (1,0) [0|1] "" XXX
+ SG_ LIGHT_SWITCH_AUTO : 20|1@0+ (1,0) [0|1] "" XXX
+ SG_ DOOR_BACK_DOOR_STATUS : 22|1@0+ (1,0) [0|1] "" XXX
+
+BO_ 1072 STATUS_430: 8 XXX
+ SG_ UNKNOWN_430_B1_6 : 14|1@0+ (1,0) [0|1] "" XXX
+
+BO_ 1088 LIGHT_STATUS: 8 XXX
+ SG_ FRONT_FOG_LAMP : 0|1@0+ (1,0) [0|1] "" XXX
+ SG_ POSITION_LIGHTS : 1|1@0+ (1,0) [0|1] "" XXX
+ SG_ HIGH_BEAM : 3|1@0+ (1,0) [0|1] "" XXX
+ SG_ LOW_BEAM : 4|1@0+ (1,0) [0|1] "" XXX
+
+BO_ 1104 CLUSTER_STATUS: 8 XXX
+ SG_ SEATBELT_DRIVER_UNBUCKLED : 5|1@0+ (1,0) [0|1] "" XXX
+ SG_ PARKING_BRAKE : 7|1@0+ (1,0) [0|1] "" XXX
+ SG_ ODOMETER : 15|24@0+ (1,0) [0|16777215] "km" XXX
+ SG_ TRIP_1 : 39|16@0+ (0.1,0) [0|6553.5] "km" XXX
+ SG_ TRIP_2 : 55|16@0+ (0.1,0) [0|6553.5] "km" XXX
+
+BO_ 1120 HVAC_STATUS: 8 XXX
+ SG_ UNKNOWN_460_B0_LOW : 3|4@0+ (1,0) [0|15] "" XXX
+ SG_ HVAC_TEMP : 32|8@1+ (1,0) [0|255] "" XXX
+
+BO_ 1296 STATUS_510: 8 XXX
+
+BO_ 1312 STATUS_520: 8 XXX
+
+BO_ 1792 NM_MASTER: 8 XXX
+ SG_ NM_CMD : 8|8@1+ (1,0) [0|255] "" XXX
+ SG_ NM_NODES_8_15 : 16|8@1+ (1,0) [0|255] "" XXX
+ SG_ NM_NODES_0_7 : 24|8@1+ (1,0) [0|255] "" XXX
+
+
+BA_DEF_ BO_ "GenMsgCycleTime" INT 0 65535;
+BA_DEF_DEF_ "GenMsgCycleTime" 0;
+BA_ "GenMsgCycleTime" BO_ 790 10;
+BA_ "GenMsgCycleTime" BO_ 809 10;
+BA_ "GenMsgCycleTime" BO_ 821 10;
+BA_ "GenMsgCycleTime" BO_ 832 10;
+BA_ "GenMsgCycleTime" BO_ 848 10;
+BA_ "GenMsgCycleTime" BO_ 864 10;
+BA_ "GenMsgCycleTime" BO_ 880 10;
+BA_ "GenMsgCycleTime" BO_ 896 10;
+BA_ "GenMsgCycleTime" BO_ 906 10;
+BA_ "GenMsgCycleTime" BO_ 1040 200;
+BA_ "GenMsgCycleTime" BO_ 1056 200;
+BA_ "GenMsgCycleTime" BO_ 1072 200;
+BA_ "GenMsgCycleTime" BO_ 1088 160;
+BA_ "GenMsgCycleTime" BO_ 1104 100;
+BA_ "GenMsgCycleTime" BO_ 1120 100;
+BA_ "GenMsgCycleTime" BO_ 1296 100;
+BA_ "GenMsgCycleTime" BO_ 1312 100;
+BA_ "GenMsgCycleTime" BO_ 1792 1000;
+
+CM_ "Luxgen 7 MPV (2009-2014) CAN1 = OBD/body bus, 500 kbit/s, read listen-only on the OBD port. Based on reference/luxgen_m7_2009.dbc, corrected and extended 2026-12-17..19 (notes/can2_vs_can1.md). Removed from the old DBC: 0x39A STEERING_ANGLE_STATUS, 0x51A, 0x521, 0x57A, 0x34A (these IDs do not exist on this car; they came from another car's DBC), and the 0x340 multiplexer. Steering angle is not on CAN1 or CAN2. Comments say 'verified' only for signals checked on the car; everything else is carried over from the old DBC and unverified. Other IDs seen: 0x701-0x70C NM nodes, 0x7DF/0x7E8/0x7E9 OBD.";
+CM_ BO_ 809 "Coolant in byte 1.";
+CM_ SG_ 809 COOLANT_TEMP "Coolant temperature. Verified against OBD PID 05 polled on the same bus: 179->86.2 vs OBD 86, 180->87.0 vs 87, 181->87.8 vs 88 degC (2026-12-18). Not on CAN2.";
+CM_ SG_ 821 FUEL_LEVEL "Fuel level, byte 6. 181 -> 72 %, matched the gauge at ~3/4 (2026-12-17).";
+CM_ SG_ 821 CRUISE_SWITCH "Old DBC, unverified.";
+CM_ SG_ 821 CRUISE_ENABLED "Old DBC, unverified.";
+CM_ SG_ 821 THROTTLE_POS "Old DBC ('throttle pos for cruise mode'), unverified.";
+CM_ SG_ 821 THROTTLE_PEDAL_POS "Old DBC ('real pedal pos'), unverified.";
+CM_ BO_ 832 "Gear lever, transmission gear, engine rpm. The old DBC multiplexed rpm on byte 0; that was wrong: rpm is always bytes 6-7.";
+CM_ SG_ 832 GEAR_LEVER "Selector lever: 0 P, 4 N, 5 D, 7 R (old DBC said N = 0). Byte 1 high nibble is 0x8. = CAN2 0x405 GEAR. Verified 2026-12-17/18.";
+CM_ SG_ 832 TRANS_GEAR "Gear actually engaged (old DBC TRANS_MODE): 0 in P/N, 7 in R, 1/2 seen in D at <= 20 km/h. Higher gears not yet seen.";
+CM_ SG_ 832 TRANS_B0_BIT3 "Set together with TRANS_GEAR 1/2 in D (raw 0x09/0x0A). Unknown, maybe torque-converter lock-up.";
+CM_ SG_ 832 ENGINE_RPM "Engine rpm, bytes 6-7 BE x2. = CAN2 0x465 ENGINE_RPM (corr 0.95). Verified 2026-12-17.";
+CM_ BO_ 864 "Vehicle speed + brake.";
+CM_ SG_ 864 VEHICLE_SPEED "Vehicle speed, bytes 0-1 BE / 128 km/h. corr 1.000 with CAN2 0x405 VEHICLE_SPEED during the 2026-12-18 drive. OBD PID 0D = this value truncated to whole km/h. The cluster reads ~1 km/h (5-8 %) higher at 5-20 km/h.";
+CM_ SG_ 864 BRAKE_PRESSED "Brake pedal (old DBC BRAKE_PRSSED). Verified: = CAN2 0x405 BRAKE_PRESSED, edges within 0.1 s.";
+CM_ SG_ 864 TCS_OFF_SWITCH "Old DBC TCS_ON_FF ('ON = 1, OFF = 0'), unverified.";
+CM_ BO_ 880 "Four wheel speeds, BE16 / 128 km/h each (corr >= 0.997 with vehicle speed). Which wheel is which is from the old DBC and unverified (old DBC had RR signed; it is not).";
+CM_ BO_ 896 "Old DBC EPB_STATUS/EPB_BRAKE (byte 2 bit 0) was wrong: that bit toggles in bursts, not with the parking brake. The parking brake is 0x450 PARKING_BRAKE.";
+CM_ SG_ 896 UNKNOWN_380_B1_B2 "= CAN2 0x405 b3-4. 0x0B40 parked, varies a lot while driving.";
+CM_ SG_ 896 UNKNOWN_380_B3_B4 "= CAN2 0x405 b6-7. ~1000 parked, ~825-1065 while driving (maybe longitudinal acceleration).";
+CM_ BO_ 906 "Two more speed signals, BE16 / 256 km/h (old DBC: 8-bit SPEED_FL at byte 0, SPEED_FR at byte 3). Unverified which wheel.";
+CM_ BO_ 1040 "Stalk / switch positions (old DBC CONSOLE_STATUS). Verified step by step 2026-12-18.";
+CM_ SG_ 1040 TURN_LEFT_STALK "Turn stalk left. Verified. = CAN2 0x405 TURN_LEFT_STALK.";
+CM_ SG_ 1040 TURN_RIGHT_STALK "Turn stalk right. Verified. = CAN2 0x405 TURN_RIGHT_STALK.";
+CM_ SG_ 1040 POSITION_LIGHT_SWITCH "Light switch on the position-light step or higher (old DBC HEAD_LIGHT_HANDLE_SWITCH). Verified. Not set in AUTO.";
+CM_ SG_ 1040 LOW_BEAM_SWITCH "Light switch on the low-beam step (old DBC HID_LIGHT_HANDLE_SWITCH). Verified. Not set in AUTO.";
+CM_ SG_ 1040 HIGH_BEAM_STALK_A "High beam / flash on the stalk, together with HIGH_BEAM_STALK_B (two pulses during the high-beam test). Old DBC HID_LIGHT_SWITCH. Which is high vs flash not separated.";
+CM_ SG_ 1040 HIGH_BEAM_STALK_B "See HIGH_BEAM_STALK_A. Old DBC YELLOW_WARN_TEMP_TRIGGER was wrong.";
+CM_ SG_ 1040 STALK_ACTIVE_B0_7 "Old DBC MIX_MODE. Set with several stalk positions (turn, light switch steps, wiper). Meaning unclear.";
+CM_ SG_ 1040 WIPER_INTERMITTENT "Wiper intermittent (old DBC slider_rain_bar). Verified 2026-12-18. Not on CAN2.";
+CM_ SG_ 1040 WIPER_MIST "Wiper single wipe / mist (old DBC temp_slider_rain_bar). Verified 2026-12-18. Not on CAN2.";
+CM_ BO_ 1056 "Doors, indicator lamps, fog, AUTO lights. = CAN2 0x425 (doors) and 0x405 (lamps).";
+CM_ SG_ 1056 DOOR_FL_STATUS "Old DBC driver door. Same timing as CAN2 0x425 ANY_SIDE_DOOR_OPEN in the tests, so this may be an 'any side door open' summary, not the driver door. byte1 bit3 is a copy. Unverified.";
+CM_ SG_ 1056 DOOR_FR_STATUS "Front passenger door. Verified (= CAN2 0x425 DOOR_FR).";
+CM_ SG_ 1056 DOOR_RL_STATUS "Left rear door. Verified.";
+CM_ SG_ 1056 DOOR_RL_COPY "Left rear door, ~1 s after DOOR_RL_STATUS.";
+CM_ SG_ 1056 DOOR_RR_STATUS "Right rear door. Verified.";
+CM_ SG_ 1056 DOOR_BACK_DOOR_STATUS "Tailgate. Verified.";
+CM_ SG_ 1056 UNKNOWN_420_B2_1 "Pulses around rear-door events. = CAN2 0x425 UNKNOWN_425_B2_2.";
+CM_ SG_ 1056 TURN_LEFT_LAMP "Left indicator lamp, flashing ~0.35 s on/off. Verified. Hazard = both lamps, no stalk bit.";
+CM_ SG_ 1056 TURN_RIGHT_LAMP "Right indicator lamp, flashing. Verified.";
+CM_ SG_ 1056 FRONT_FOG_BUTTON "Short pulse on each front-fog button press. Verified 2026-12-18.";
+CM_ SG_ 1056 REAR_FOG_LAMP "Rear fog on. Verified 2026-12-18. Not on CAN2.";
+CM_ SG_ 1056 LIGHT_SWITCH_AUTO "Light switch in AUTO. Verified 2026-12-18.";
+CM_ SG_ 1072 UNKNOWN_430_B1_6 "= CAN2 0x415 UNKNOWN_415_B2_1. Set when the driver door closed. Unknown.";
+CM_ BO_ 1088 "Exterior lamp state (what is actually on, including AUTO). Verified step by step 2026-12-18. = CAN2 0x425 lights, except fog.";
+CM_ SG_ 1088 FRONT_FOG_LAMP "Front fog on (green cluster icon on video). Not on CAN2.";
+CM_ SG_ 1088 POSITION_LIGHTS "= CAN2 0x425 POSITION_LIGHTS.";
+CM_ SG_ 1088 HIGH_BEAM "Blue cluster icon on video. = CAN2 0x425 HIGH_BEAM.";
+CM_ SG_ 1088 LOW_BEAM "= CAN2 0x425 LOW_BEAM.";
+CM_ BO_ 1104 "Old DBC SEATBELT_STATUS (byte 2 bit 5) was wrong. Byte 0 = belt / parking brake, bytes 1-3 odometer, 4-7 trip meters.";
+CM_ SG_ 1104 SEATBELT_DRIVER_UNBUCKLED "1 = driver belt unbuckled. Verified 2026-12-18. The car has no passenger/rear belt sensors. Not on CAN2.";
+CM_ SG_ 1104 PARKING_BRAKE "1 = parking brake applied. Verified 2026-12-18 (3 cycles). Not on CAN2.";
+CM_ SG_ 1104 ODOMETER "Odometer, km. = CAN2 0x465 ODOMETER. 170776 -> 170794 over two days; cluster shows 17x,xxx km.";
+CM_ SG_ 1104 TRIP_1 "Trip meter, 0.1 km. Moved with the odometer (+17.5 km, +0.3 km). A or B not checked. Not on CAN2.";
+CM_ SG_ 1104 TRIP_2 "Trip meter, 0.1 km (+17.6 km, +0.3 km). A or B not checked. Not on CAN2.";
+CM_ SG_ 1120 HVAC_TEMP "Old DBC (HAVC_TEMP), unverified.";
+CM_ SG_ 1120 UNKNOWN_460_B0_LOW "Changes around parking-brake / seatbelt events (low nibble 0x7 <-> 0x8). Maybe the warning chime; unverified.";
+CM_ BO_ 1792 "Network management master. b2-3 = present-node bitmap (0x17 0x1F seen). Nodes answer on 0x701-0x70C.";
+
+VAL_ 832 GEAR_LEVER 0 "P" 4 "N" 5 "D" 7 "R" ;
+VAL_ 832 TRANS_GEAR 0 "P/N" 7 "R" ;
+VAL_ 1104 SEATBELT_DRIVER_UNBUCKLED 0 "buckled" 1 "unbuckled" ;
+VAL_ 1104 PARKING_BRAKE 0 "released" 1 "applied" ;
