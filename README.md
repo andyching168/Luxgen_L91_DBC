@@ -52,7 +52,13 @@ Bit notation: `bN.M` = byte N, bit M (7 = MSB).
 
 Both DBCs decode [`STEERING_ANGLE`](notes/can2_vs_can1.md#steering-wheel-angle)
 from CAN1 0x380 b1–2 or CAN2 0x405 b3–4 (big-endian). Right is positive
-and left is negative. The degree scale and center are provisional.
+and left is negative: `(raw − 2880) × 0.25°`, calibrated on the car (right 180° = +720
+counts, locks at about ±520° parked).
+
+**It reads 2880 after every engine start until the car first reaches ~5 km/h**, and it is
+not remembered across ignition off. The original surround-view box presumably drew from an
+angle it stored at switch-off; an Android replacement has to do the same and treat 2880
+before the first move as "unknown".
 
 **Next step** — Send steering data from the ESP32-S3 over USB CDC so an
 aftermarket Android head unit can draw dynamic reversing guidelines.

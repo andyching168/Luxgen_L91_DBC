@@ -284,3 +284,32 @@ pedal-related byte correlates only ~0.78 with it. Looking at the edges at full r
 
 **Not on CAN2.** Full scale is unknown (max seen 28): with the ignition on and the engine off,
 press the pedal to the floor and log 0x335 to get the 100 % value.
+
+## Steering angle calibration and start-up test (2026-12-19, `trace_steer2_*`, marks in `temp-output/steer2_marks.txt`)
+
+CANable dropped off USB at 10:16:40 (after the parking lap), so the parked steps were read
+from CAN2 0x405 b3-4 (same value as CAN1 0x380 b1-2).
+
+| Step | Raw | (raw − 2880) × 0.25 |
+|---|---:|---:|
+| Engine just started, wheel straight | 2880 (placeholder, 0x380 b0 = 0x80) | — |
+| Wheel "straight" after parking | 2895 | +3.8° |
+| Right 90° | 3249 | +92.2° (354 counts from centre = 88.5°) |
+| Right 180° | 3615 | +183.8° (720 counts = 180.0°) |
+| Right full lock | 4975 | +523.8° |
+| Left full lock | 795 | −521.2° |
+
+- **Scale 0.25°/count confirmed**, centre 2880 is right (lock midpoint 2885), right positive.
+  Lock to lock ≈ 1045° (2.9 turns) parked; 5056 / 720 seen while driving.
+- **Sign confirmed independently**: the lap started with a left turn → first valid reading
+  −258°, yaw −9 °/s, right rear wheel faster. This also confirms the old DBC's left/right
+  wheel labels and the yaw-rate sign.
+- **Start-up condition = vehicle speed ≈ 5 km/h.** Valid the moment the speed first reached
+  5.25 km/h (yesterday 5.6 km/h). Distance/time differed (9.4 m / 18 s vs 4 m / 4 s), so it is
+  not a distance or time threshold. b0 bit 7 cleared ~3 s later at 8.25 km/h.
+- **Not remembered across ignition off**: wheel left at right 180°, engine off 20 s, restart
+  → 2880 again. So the surround-view box must have used its own stored angle (see the
+  hypothesis above). An Android replacement has to do the same.
+- With the engine off / ACC, CAN2 0x405 = `FF FF 02 16 82 81 00 00`: speed 0xFFF, gear 0xF,
+  steering 5762 (another "not available" value), and the ESC messages are absent on CAN1.
+- Still open: does it also become valid when the first move is in reverse above ~5 km/h?
