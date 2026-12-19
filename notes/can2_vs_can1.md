@@ -252,3 +252,19 @@ until CAN is valid, then switch to the live value.
 Test: before switching off, turn the wheel ~half a turn right and don't touch it; at the
 next start, if CAN still says 2880 the hypothesis holds; if it shows the half-turn value
 straight away, the sensor stores it itself.
+
+### Signals similar to the steering angle (2026-12-19)
+
+Searched every CAN1/CAN2 field (8/16 bit, both byte orders, signed/unsigned) against the
+steering angle and against steering × speed during the drive, and listed every field that
+varied during the parked lock-to-lock sweeps of 2026-12-17.
+
+- **No second steering signal.** Nothing else correlated with the angle (best |r| < 0.6,
+  and those were byte pairs straddling wheel-speed fields). In the parked sweeps, while
+  0x380 b1-2 sat at 2880, only rolling counters/checksums (b7 of several IDs) and RPM noise
+  moved. So there is no other source that is valid right after start-up.
+- **Yaw rate: CAN1 0x380 b3-4 BE = CAN2 0x405 b6-7 BE.** (raw − 1000) × 0.1 °/s.
+  r = +0.90 with the rear left/right wheel-speed difference, +0.89 with steering × speed,
+  −0.10 with speed alone. Fitted 9.9 counts per °/s assuming a 1.6 m rear track
+  (provisional). Parked: 1000 (0 ± 2 °/s). Unlike the steering angle it is live right away,
+  but it only tells you the car is turning while it moves, not where the wheel points.

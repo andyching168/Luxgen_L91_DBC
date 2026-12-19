@@ -23,7 +23,7 @@ BO_ 1029 GEAR_BRAKE_STATUS: 8 GW
  SG_ TURN_LEFT_STALK : 22|1@1+ (1,0) [0|1] "" AVM
  SG_ TURN_RIGHT_STALK : 23|1@1+ (1,0) [0|1] "" AVM
  SG_ STEERING_ANGLE : 31|16@0+ (0.25,-720) [-720|720] "deg" AVM
- SG_ UNKNOWN_405_B6_B7 : 48|16@1+ (1,0) [0|65535] "" AVM
+ SG_ YAW_RATE : 55|16@0+ (0.1,-100) [-100|6453.5] "deg/s" AVM
 
 BO_ 1045 BODY_STATUS_415: 8 GW
  SG_ UNKNOWN_415_B2_1 : 17|1@1+ (1,0) [0|1] "" AVM
@@ -114,7 +114,7 @@ CM_ SG_ 1029 GEAR "Gear lever, low nibble of byte 1 (the high nibble belongs to 
 CM_ SG_ 1029 VEHICLE_SPEED "Vehicle speed, byte 0 + high nibble of byte 1, x0.125 km/h. = CAN1 0x370 wheel speeds / 128. Cluster shows ~3-5 % more (13/13.0, 17/16.1, 14/14.1, 18/17.3, 12/11.6 km/h). Positive in reverse too. Verified 2026-12-18 slow drive.";
 CM_ SG_ 1029 BRAKE_PRESSED "Brake pedal. = CAN1 0x360 bit42 (BRAKE_PRSSED). Edges matched within 0.1 s.";
 CM_ SG_ 1029 STEERING_ANGLE "Steering wheel angle, right positive, left negative. Same as CAN1 0x380 b1-2. Provisional 0.25 deg/count, nominal center 2880. May stay at 2880 before driving. See notes/can2_vs_can1.md.";
-CM_ SG_ 1029 UNKNOWN_405_B6_B7 "Raw ~0x03E8 (1000) when parked, ~0x0339..0x0429 while driving. Same as CAN1 0x380 b3-4. Meaning unknown (centred on 1000: maybe longitudinal acceleration).";
+CM_ SG_ 1029 YAW_RATE "Yaw rate, (raw - 1000) x 0.1 deg/s, BE16. corr +0.90 with the rear left/right wheel-speed difference and +0.89 with steering x speed, only -0.10 with speed (2026-12-18 drive). Scale from that difference assuming a 1.6 m rear track: 9.9 counts per deg/s, so 0.1 is provisional. 0 +-2 deg/s parked. Positive in the same turn direction as STEERING_ANGLE positive (both depend on the unverified left/right wheel labels). Live while parked even before STEERING_ANGLE becomes valid (reads 1000 = 0). = CAN1 0x380 YAW_RATE (previously declared little-endian here, which was wrong).";
 CM_ SG_ 1045 UNKNOWN_415_B2_1 "= CAN1 0x430 byte1 bit6 (not in old DBC). Set when the driver door closed (22:34:20). Meaning unknown.";
 CM_ BO_ 1061 "Door switches (1 = open) and exterior lights. Doors mirror CAN1 0x420 (BODY_ECU_STATUS), lights mirror CAN1 0x440, edges matched within 10 ms.";
 CM_ SG_ 1061 POSITION_LIGHTS "Parking/position lights on (also in AUTO when dark). = CAN1 0x440 b0.1. Verified step by step 2026-12-18.";

@@ -38,6 +38,7 @@ compare the new signal with OBD PID 0C across P/R/N/D.
 | Turn signals | 0x405 b2.6/b2.7 (stalk L/R), b2.4/b2.2 (lamp L/R, flashing) | Hazard = both lamps with no stalk bit |
 | Doors | 0x425 | Driver, passenger, rear left, rear right, tailgate, plus an "any side door" bit |
 | Parking lights / low beam / high beam | 0x425 b3.4 / b3.6 / b6.6 | AUTO at night sets parking lights and low beam |
+| Yaw rate | 0x405 b6-7 BE, (raw − 1000) × 0.1 °/s | = CAN1 0x380 b3-4. Scale provisional |
 | Engine RPM | 0x465 b1-2 BE, ×0.125 | |
 | Odometer | 0x465 b5-7 BE, km | |
 | Button panel + steering-wheel buttons | 0x475 | |
