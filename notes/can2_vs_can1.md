@@ -1,7 +1,13 @@
-# CAN2 (head-unit bus) vs CAN1 (OBD bus) — 2026-12-17
+# CAN2 (surround-view box bus) vs CAN1 (OBD bus) — 2026-12-17
+
+**Correction 2026-12-19 (owner):** the original head unit is still installed and the battery
+was never disconnected; only the **surround-view (AVM / Side View+) box** was removed. The
+ESP32 sits on the box's CAN connection. Since listen-only receives nothing, no other node ACKs
+on CAN2, so the head unit is not active on this bus. Missing NM node 0x723 is probably the
+box. Earlier text that says "head unit" for CAN2 means the box.
 
 CAN2 read via ESP32-S3 TWAI (TX GPIO5 / RX GPIO4, 500k). **Needs ACK mode**: the
-original head unit is gone, so the ESP32 is the only node that ACKs; listen-only
+surround-view box is removed, so the ESP32 is the only node that ACKs; listen-only
 sees nothing. ~42 frames/s, 12 IDs. Captures: `temp-output/trace_can2_steer.csv`
 (CAN2), `temp-output/trace_{idle_engine_on,steer_sweep,steer_reverse}.csv` (CAN1).
 In these initial tests CAN1 and CAN2 were NOT captured at the same time — byte matches are by content.
@@ -102,7 +108,7 @@ reads ~3–5 % high (normal). Reverse: positive speed, gear nibble 7.
 Each edge fell inside a brake-pedal press (0x360 bit42 / CAN2 0x405 b2.0). The old DBC
 calls 0x450 SEATBELT_STATUS, so it has never had this bit.
 **Not on CAN2**: no CAN2 bit changed at those times (CAN2 0x465 b5-7 mirrors 0x450 b1-3
-only, not b0). The head-unit app can't get it through the CAN2 ESP32.
+only, not b0). The Android app can't get it through the CAN2 ESP32.
 Also seen: CAN1 0x460 b0.0-0.3 active 8.9–16.5 and 37.3–39.3 (meaning unknown).
 The parking-brake warning light is outside the webcam view.
 
@@ -139,8 +145,8 @@ checked: read the cluster ODO/TRIP once. (0x450 byte0 = belt b0.5 / parking brak
 
 ## Next time in the car (not yet tested)
 
-Luxgen 7 MPV has **Side View+**: signalling switches the head unit to the blind-spot
-camera, so the original head unit needed the turn-signal state (and probably speed,
+Luxgen 7 MPV has **Side View+**: signalling switches the screen to the blind-spot
+camera, so the surround-view box needed the turn-signal state (and probably speed,
 since such systems usually only work at low speed). All CAN2 captures so far were
 parked with no indicators, so:
 
@@ -232,3 +238,17 @@ start and check steering before and after moving.
   does it become valid when reversing straight out of a parking space below 5 km/h? That matters
   for dynamic reversing guidelines (the first reverse after start-up may have no angle).
   Test: cold start, reverse slowly without driving forward, and log 0x380.
+
+**Why the original system still showed guidelines right away (hypothesis).** The owner's
+manual (dynamic guidelines, caution box) says the lines may be wrong if the wheel was
+turned with the ignition at LOCK/OFF/ACC, or after the battery was disconnected. The fix it
+gives is to turn lock to lock with the engine running, then drive straight a short distance.
+That fits a design where the steering signal is invalid (2880, 0x380 b0.7 = 1) after every
+start until the car moves, and the **surround-view box** draws from the angle it **stored at
+switch-off** in the meantime. The battery was never disconnected and only the box was
+removed (owner, 2026-12-19), so the 2880 start-up behaviour is probably original, not a fault.
+An Android replacement should do the same: save the last valid angle, show it as an estimate
+until CAN is valid, then switch to the live value.
+Test: before switching off, turn the wheel ~half a turn right and don't touch it; at the
+next start, if CAN still says 2880 the hypothesis holds; if it shows the half-turn value
+straight away, the sensor stores it itself.

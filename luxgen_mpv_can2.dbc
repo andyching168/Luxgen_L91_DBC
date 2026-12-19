@@ -1,4 +1,4 @@
-VERSION "Luxgen 7 MPV CAN2 (head-unit bus) 2026-12-18"
+VERSION "Luxgen 7 MPV CAN2 (surround-view box bus) 2026-12-19"
 
 
 NS_ :
@@ -11,61 +11,61 @@ NS_ :
 
 BS_:
 
-BU_: GW HU
+BU_: GW AVM
 
 
 BO_ 1029 GEAR_BRAKE_STATUS: 8 GW
- SG_ VEHICLE_SPEED : 7|12@0+ (0.125,0) [0|511.875] "km/h" HU
- SG_ GEAR : 8|4@1+ (1,0) [0|15] "" HU
- SG_ BRAKE_PRESSED : 16|1@1+ (1,0) [0|1] "" HU
- SG_ TURN_RIGHT_LAMP : 18|1@1+ (1,0) [0|1] "" HU
- SG_ TURN_LEFT_LAMP : 20|1@1+ (1,0) [0|1] "" HU
- SG_ TURN_LEFT_STALK : 22|1@1+ (1,0) [0|1] "" HU
- SG_ TURN_RIGHT_STALK : 23|1@1+ (1,0) [0|1] "" HU
- SG_ STEERING_ANGLE : 31|16@0+ (0.25,-720) [-720|720] "deg" HU
- SG_ UNKNOWN_405_B6_B7 : 48|16@1+ (1,0) [0|65535] "" HU
+ SG_ VEHICLE_SPEED : 7|12@0+ (0.125,0) [0|511.875] "km/h" AVM
+ SG_ GEAR : 8|4@1+ (1,0) [0|15] "" AVM
+ SG_ BRAKE_PRESSED : 16|1@1+ (1,0) [0|1] "" AVM
+ SG_ TURN_RIGHT_LAMP : 18|1@1+ (1,0) [0|1] "" AVM
+ SG_ TURN_LEFT_LAMP : 20|1@1+ (1,0) [0|1] "" AVM
+ SG_ TURN_LEFT_STALK : 22|1@1+ (1,0) [0|1] "" AVM
+ SG_ TURN_RIGHT_STALK : 23|1@1+ (1,0) [0|1] "" AVM
+ SG_ STEERING_ANGLE : 31|16@0+ (0.25,-720) [-720|720] "deg" AVM
+ SG_ UNKNOWN_405_B6_B7 : 48|16@1+ (1,0) [0|65535] "" AVM
 
 BO_ 1045 BODY_STATUS_415: 8 GW
- SG_ UNKNOWN_415_B2_1 : 17|1@1+ (1,0) [0|1] "" HU
+ SG_ UNKNOWN_415_B2_1 : 17|1@1+ (1,0) [0|1] "" AVM
 
 BO_ 1061 DOOR_STATUS: 8 GW
- SG_ DOOR_FL : 0|1@1+ (1,0) [0|1] "" HU
- SG_ TAILGATE : 8|1@1+ (1,0) [0|1] "" HU
- SG_ ANY_SIDE_DOOR_OPEN : 12|1@1+ (1,0) [0|1] "" HU
- SG_ DOOR_FR : 14|1@1+ (1,0) [0|1] "" HU
- SG_ DOOR_RL_COPY : 16|1@1+ (1,0) [0|1] "" HU
- SG_ UNKNOWN_425_B2_2 : 18|1@1+ (1,0) [0|1] "" HU
- SG_ DOOR_RL : 20|1@1+ (1,0) [0|1] "" HU
- SG_ DOOR_RR : 22|1@1+ (1,0) [0|1] "" HU
- SG_ POSITION_LIGHTS : 28|1@1+ (1,0) [0|1] "" HU
- SG_ LOW_BEAM : 30|1@1+ (1,0) [0|1] "" HU
- SG_ HIGH_BEAM : 54|1@1+ (1,0) [0|1] "" HU
+ SG_ DOOR_FL : 0|1@1+ (1,0) [0|1] "" AVM
+ SG_ TAILGATE : 8|1@1+ (1,0) [0|1] "" AVM
+ SG_ ANY_SIDE_DOOR_OPEN : 12|1@1+ (1,0) [0|1] "" AVM
+ SG_ DOOR_FR : 14|1@1+ (1,0) [0|1] "" AVM
+ SG_ DOOR_RL_COPY : 16|1@1+ (1,0) [0|1] "" AVM
+ SG_ UNKNOWN_425_B2_2 : 18|1@1+ (1,0) [0|1] "" AVM
+ SG_ DOOR_RL : 20|1@1+ (1,0) [0|1] "" AVM
+ SG_ DOOR_RR : 22|1@1+ (1,0) [0|1] "" AVM
+ SG_ POSITION_LIGHTS : 28|1@1+ (1,0) [0|1] "" AVM
+ SG_ LOW_BEAM : 30|1@1+ (1,0) [0|1] "" AVM
+ SG_ HIGH_BEAM : 54|1@1+ (1,0) [0|1] "" AVM
 
 BO_ 1077 STATUS_435: 8 GW
 
 BO_ 1125 ENGINE_STATUS: 8 GW
- SG_ ENGINE_RPM : 15|16@0+ (0.125,0) [0|8191.875] "rpm" HU
- SG_ ODOMETER : 47|24@0+ (1,0) [0|16777215] "km" HU
+ SG_ ENGINE_RPM : 15|16@0+ (0.125,0) [0|8191.875] "rpm" AVM
+ SG_ ODOMETER : 47|24@0+ (1,0) [0|16777215] "km" AVM
 
 BO_ 1141 PANEL_BUTTONS: 8 Vector__XXX
- SG_ BTN_RIGHT_BOTTOM : 2|1@1+ (1,0) [0|1] "" HU
- SG_ BTN_RIGHT_MIDDLE : 3|1@1+ (1,0) [0|1] "" HU
- SG_ BTN_RIGHT_TOP : 4|1@1+ (1,0) [0|1] "" HU
- SG_ BTN_LEFT_BOTTOM : 5|1@1+ (1,0) [0|1] "" HU
- SG_ BTN_LEFT_MIDDLE : 6|1@1+ (1,0) [0|1] "" HU
- SG_ BTN_LEFT_TOP : 7|1@1+ (1,0) [0|1] "" HU
- SG_ BTN_RADIO : 8|1@1+ (1,0) [0|1] "" HU
- SG_ BTN_UP : 9|1@1+ (1,0) [0|1] "" HU
- SG_ BTN_DOWN : 10|1@1+ (1,0) [0|1] "" HU
- SG_ BTN_LEFT : 11|1@1+ (1,0) [0|1] "" HU
- SG_ BTN_RIGHT : 12|1@1+ (1,0) [0|1] "" HU
- SG_ KNOB_RIGHT : 13|1@1+ (1,0) [0|1] "" HU
- SG_ KNOB_LEFT : 14|1@1+ (1,0) [0|1] "" HU
- SG_ BTN_NAVI : 23|1@1+ (1,0) [0|1] "" HU
- SG_ BTN_PLAY_PAUSE : 29|1@1+ (1,0) [0|1] "" HU
- SG_ SWC_HANGUP : 53|1@1+ (1,0) [0|1] "" HU
- SG_ SWC_ANSWER : 54|1@1+ (1,0) [0|1] "" HU
- SG_ SWC_VOICE : 55|1@1+ (1,0) [0|1] "" HU
+ SG_ BTN_RIGHT_BOTTOM : 2|1@1+ (1,0) [0|1] "" AVM
+ SG_ BTN_RIGHT_MIDDLE : 3|1@1+ (1,0) [0|1] "" AVM
+ SG_ BTN_RIGHT_TOP : 4|1@1+ (1,0) [0|1] "" AVM
+ SG_ BTN_LEFT_BOTTOM : 5|1@1+ (1,0) [0|1] "" AVM
+ SG_ BTN_LEFT_MIDDLE : 6|1@1+ (1,0) [0|1] "" AVM
+ SG_ BTN_LEFT_TOP : 7|1@1+ (1,0) [0|1] "" AVM
+ SG_ BTN_RADIO : 8|1@1+ (1,0) [0|1] "" AVM
+ SG_ BTN_UP : 9|1@1+ (1,0) [0|1] "" AVM
+ SG_ BTN_DOWN : 10|1@1+ (1,0) [0|1] "" AVM
+ SG_ BTN_LEFT : 11|1@1+ (1,0) [0|1] "" AVM
+ SG_ BTN_RIGHT : 12|1@1+ (1,0) [0|1] "" AVM
+ SG_ KNOB_RIGHT : 13|1@1+ (1,0) [0|1] "" AVM
+ SG_ KNOB_LEFT : 14|1@1+ (1,0) [0|1] "" AVM
+ SG_ BTN_NAVI : 23|1@1+ (1,0) [0|1] "" AVM
+ SG_ BTN_PLAY_PAUSE : 29|1@1+ (1,0) [0|1] "" AVM
+ SG_ SWC_HANGUP : 53|1@1+ (1,0) [0|1] "" AVM
+ SG_ SWC_ANSWER : 54|1@1+ (1,0) [0|1] "" AVM
+ SG_ SWC_VOICE : 55|1@1+ (1,0) [0|1] "" AVM
 
 BO_ 1173 STATUS_495: 8 GW
 
@@ -102,9 +102,9 @@ BA_ "GenMsgCycleTime" BO_ 1826 1000;
 BA_ "GenMsgCycleTime" BO_ 1828 1000;
 BA_ "GenMsgCycleTime" BO_ 1832 1000;
 
-CM_ "Luxgen 7 MPV CAN2 = bus behind the original head unit, 500 kbit/s, read via the ESP32-S3 TWAI sniffer (TX GPIO5 / RX GPIO4). The original head unit is removed, so a reader must ACK (TWAI NORMAL mode) or it receives nothing. Most messages are the gateway (GW) forwarding CAN1 data; mappings were confirmed with simultaneous CAN1+CAN2 captures on 2026-12-17 (notes/can2_vs_can1.md). Steering wheel angle scale is provisional. Not on CAN2: coolant temperature (no CAN2 byte followed the warm-up). Turn signals and head lights confirmed 2026-12-18 (0x405 / 0x425). Not on CAN2: fog lights, wipers. Odometer in 0x465. Vehicle speed confirmed 2026-12-18 (0x405, slow drive with cluster video). 0x415/0x435 stayed all-zero while driving too.";
-CM_ BU_ GW "Gateway forwarding CAN1 (OBD bus) data to the head-unit bus.";
-CM_ BU_ HU "Head unit (original removed; ESP32/Android replacement listens).";
+CM_ "Luxgen 7 MPV CAN2 = the bus the surround-view (AVM / Side View+) box was connected to, 500 kbit/s, read via the ESP32-S3 TWAI sniffer (TX GPIO5 / RX GPIO4) in the box's place. The box was removed; the original head unit is still installed but nothing else ACKs on this bus, so a reader must ACK (TWAI NORMAL mode) or it receives nothing. Most messages are the gateway (GW) forwarding CAN1 data; mappings were confirmed with simultaneous CAN1+CAN2 captures on 2026-12-17 (notes/can2_vs_can1.md). Steering wheel angle scale is provisional. Not on CAN2: coolant temperature (no CAN2 byte followed the warm-up). Turn signals and head lights confirmed 2026-12-18 (0x405 / 0x425). Not on CAN2: fog lights, wipers. Odometer in 0x465. Vehicle speed confirmed 2026-12-18 (0x405, slow drive with cluster video). 0x415/0x435 stayed all-zero while driving too.";
+CM_ BU_ GW "Gateway forwarding CAN1 (OBD bus) data to CAN2.";
+CM_ BU_ AVM "Surround-view (AVM / Side View+) box. Removed; the ESP32-S3 sits on the bus in its place.";
 CM_ BO_ 1029 "Vehicle speed + gear + brake + turn signals. Mirrors CAN1 0x340 b1 (low nibble), 0x360 bit42, 0x410 b0.1/b0.2 and 0x420 b1.1/b1.2.";
 CM_ SG_ 1029 TURN_LEFT_STALK "Turn stalk in the left position (= CAN1 0x410 b0.1, old DBC LEFT_SIGNAL_SWITCH). Steady while held; 0 for hazards. Verified 2026-12-18.";
 CM_ SG_ 1029 TURN_RIGHT_STALK "Turn stalk in the right position (= CAN1 0x410 b0.2). Verified 2026-12-18.";
@@ -131,10 +131,10 @@ CM_ SG_ 1061 UNKNOWN_425_B2_2 "= CAN1 0x420 byte2 bit1 (not in old DBC). Goes hi
 CM_ BO_ 1077 "All zero in every capture so far (all parked). Candidate for vehicle speed / Side View+ data.";
 CM_ SG_ 1125 ENGINE_RPM "Engine speed. x0.125 uses the same scale as CAN1 0x316 bytes 2-3 BE.";
 CM_ SG_ 1125 ODOMETER "Odometer, whole km. = CAN1 0x450 b1-3. 170776 on 2026-12-17, 170793 on 2026-12-18 (+17 km, matching trip A +17.5 / trip B +17.6 on CAN1); went 170793 -> 170794 during the slow drive. Cluster shows 17x,xxx km (owner, 2026-12-19): consistent; exact digits not compared.";
-CM_ BO_ 1141 "Head-unit button panel + steering-wheel buttons. Bit mapping taken from the esp_can firmware (andyching168/esp_can), which turns these into keyboard keys. Enter = KNOB_LEFT and KNOB_RIGHT together (0x60).";
+CM_ BO_ 1141 "Centre-console button panel + steering-wheel buttons. Bit mapping taken from the esp_can firmware (andyching168/esp_can), which turns these into keyboard keys. Enter = KNOB_LEFT and KNOB_RIGHT together (0x60).";
 CM_ BO_ 1173 "Raw 41 00 .. constant so far. Meaning unknown.";
 CM_ BO_ 1824 "Network management master. Sent every 1 s; every present node answers right after it.";
-CM_ SG_ 1824 NM_NODES_0_7 "Bitmap of present nodes 0-7 (bit n = node 0x720+n). Observed 0x17 = nodes 0,1,2,4; node 3 (0x723, probably the original head unit) missing.";
+CM_ SG_ 1824 NM_NODES_0_7 "Bitmap of present nodes 0-7 (bit n = node 0x720+n). Observed 0x17 = nodes 0,1,2,4; node 3 (0x723, probably the removed surround-view box) missing.";
 CM_ SG_ 1824 NM_NODES_8_15 "Bitmap of present nodes 8-15. Observed 0x01 = node 8.";
 CM_ SG_ 1824 NM_CMD "Always 0x06 so far.";
 

@@ -3,15 +3,15 @@
 CAN bus decoding for the **Luxgen 7 MPV (2009–2014, L91)**, by reverse engineering on a real car.
 
 - **CAN1** is the OBD/body bus at 500 kbit/s. It was read with a CANable 2.0 (gs_usb → SocketCAN, listen-only).
-- **CAN2** is the bus behind the original head unit, also 500 kbit/s. It was read with an ESP32-S3 (TWAI) that replaces the head unit.
+- **CAN2** is the bus the surround-view (AVM / Side View+) box was connected to, also 500 kbit/s. The box was removed and an ESP32-S3 (TWAI) sits in its place. The original head unit is still installed.
 
-The original head unit has been removed, so **CAN2 needs a node that ACKs**: a listen-only reader sees nothing. Most CAN2 traffic is the gateway forwarding CAN1 data.
+Nothing else ACKs on CAN2 without the box, so **CAN2 needs a node that ACKs**: a listen-only reader sees nothing. Most CAN2 traffic is the gateway forwarding CAN1 data.
 
 ## Files
 
 | Path | What |
 |---|---|
-| [`luxgen_mpv_can2.dbc`](luxgen_mpv_can2.dbc) | **CAN2 (head-unit bus) DBC**, 12 messages and 48 signals, `cantools` strict-valid |
+| [`luxgen_mpv_can2.dbc`](luxgen_mpv_can2.dbc) | **CAN2 (surround-view box bus) DBC**, 12 messages and 48 signals, `cantools` strict-valid |
 | [`notes/can2_vs_can1.md`](notes/can2_vs_can1.md) | All findings: CAN2↔CAN1 mapping, test method, timings, and the CAN1-only signals |
 | [`luxgen_mpv_can1.dbc`](luxgen_mpv_can1.dbc) | **CAN1 (OBD/body bus) DBC**, corrected and extended: speed, gear, rpm, coolant, fuel, lights, wipers, parking brake, seatbelt, odometer, trip meters |
 | [`reference/luxgen_m7_2009.dbc`](reference/luxgen_m7_2009.dbc) | The original CAN1 DBC from [QTdashboard](https://github.com/andyching168/QTdashboard), unchanged, kept for reference |
@@ -41,7 +41,7 @@ compare the new signal with OBD PID 0C across P/R/N/D.
 | Engine RPM | 0x465 b1-2 BE, ×0.125 | |
 | Odometer | 0x465 b5-7 BE, km | |
 | Button panel + steering-wheel buttons | 0x475 | |
-| Network management | 0x720–0x728 | Node 0x723 (original head unit) is missing |
+| Network management | 0x720–0x728 | Node 0x723 (probably the removed surround-view box) is missing |
 
 **CAN1 only** (not forwarded to CAN2): coolant temperature, parking brake (0x450 b0.7), driver seatbelt (0x450 b0.5), trip meters (0x450 b4-7), fog lights, wipers. The CD eject button was not detected on either bus.
 

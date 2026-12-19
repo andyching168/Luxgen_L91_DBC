@@ -13,7 +13,7 @@
 //
 // MODES / SAFETY:
 //   * Boot default = ACK mode (TWAI NORMAL), same as the original firmware. On CAN2
-//     the original head unit is gone, so the ESP32 is the only node that ACKs; in
+//     the surround-view box is removed, so the ESP32 is the only node that ACKs; in
 //     listen-only mode every frame (buttons included) dies with an ACK error.
 //     'A0' switches to listen-only, 'A1' back to ACK mode.
 //   * The general SLCAN transmit commands 't' 'T' 'r' 'R' are ALWAYS refused.
@@ -45,11 +45,11 @@ static bool canOk     = false;
 static char rateCode  = '6';          // SLCAN S-code, '6' = 500 kbit/s (car CAN2)
 // ACK mode (non-standard 'A1'/'A0'): TWAI NORMAL mode so the ESP32 ACKs frames,
 // exactly like the original firmware did. Needed on CAN2 when the ESP32 is the
-// only other node (original head unit removed): without an ACK every frame is
+// only other node (surround-view box removed): without an ACK every frame is
 // destroyed by an ACK error. Boot default ON (= original firmware behaviour).
 static bool ackMode = true;
 
-// NM heartbeat emulation (pretend to be the missing head-unit node on CAN2).
+// NM heartbeat emulation (pretend to be the missing node 0x723 on CAN2, probably the surround-view box).
 // CAN2 NM: master 0x720 sends "00 06 <nodes 8-15 bitmap> <nodes 0-7 bitmap>" every
 // second, every other node answers "00 06 00 00 00 00 00 00" right after it.
 #define NM_MASTER_ID   0x720
