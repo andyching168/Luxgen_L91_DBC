@@ -315,3 +315,25 @@ from CAN2 0x405 b3-4 (same value as CAN1 0x380 b1-2).
 - **Shifting to R does not enable it**: after a fresh start, R engaged (brake held, not moving)
   for ~27 s while turning the wheel → still 2880. So a reversing-camera overlay gets no live
   angle on the first reverse out of a parking space. Not tested: actually reversing above ~5 km/h.
+
+## Climate control (2026-12-19, `trace_hvac_*`, marks in `temp-output/hvac_marks.txt`)
+
+Start: front 24 °C, rear 22 °C, fan 1, rear fan 1, outside 28 °C (owner's reading; the vents
+were face+feet, recirculation, AUTO on). One change per step:
+
+| Step | CAN1 | CAN2 |
+|---|---|---|
+| Front 24 → 26 (rear follows to 24: max 2 °C below front) | 0x460 b4 54→56, b6 52→54 | 0x425 b5 54→56 |
+| AUTO changed vents face → face+feet by itself | 0x520 b1 bits2-4 1→2 | 0x425 b3 bits0-2 1→2 |
+| Fan 1 → 3 (AUTO off) | 0x520 b2 3→4→6, b0 bit0 and b1 bit7 cleared | 0x425 b4 low nibble 1→2→3 |
+| Vents → feet → feet+defrost | 0x520 b1 mode 3, 4 | 0x425 b3 mode 3, 4 |
+| OFF button | 0x520 b0 → 0, b2 → 0 | fan nibble → 0 |
+| AUTO on again (face+feet, fan 1, A/C, fresh air) | 0x520 b0 0x59, b1 0x88, b2 3, b3 0x2D | b3 mode 2, b4 0x41 |
+| A/C off | 0x520 b0 0x59 → 0x01 (bits 3/4/6) | — |
+| Recirculation on | 0x520 b3 0x2D → 0x12 | 0x425 b4 high nibble 4 → 1 |
+| Rear fan 1 → 2 | 0x520 b6 2 → 4 (b5 24 → 0) | — |
+| Front defrost (A/C on, fresh air, AUTO off) | 0x520 b1 mode 5, b0 0x58 | b3 mode 5, b4 0x41 |
+
+Outside temperature: CAN1 0x460 b7 − 40 (68 = 28 °C). On CAN2: front set temperature, vent
+mode, fan speed and intake (0x425 b3-b5). CAN1 only: rear setting, A/C, AUTO, outside
+temperature, blower levels. 0x520 b1 bit 7 toggled on its own while AUTO stayed on (unknown).

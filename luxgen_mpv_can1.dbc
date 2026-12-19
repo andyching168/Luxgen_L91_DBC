@@ -97,11 +97,21 @@ BO_ 1104 CLUSTER_STATUS: 8 XXX
 
 BO_ 1120 HVAC_STATUS: 8 XXX
  SG_ UNKNOWN_460_B0_LOW : 3|4@0+ (1,0) [0|15] "" XXX
- SG_ HVAC_TEMP : 32|8@1+ (1,0) [0|255] "" XXX
+ SG_ HVAC_FRONT_SET_TEMP : 32|8@1+ (1,-30) [-30|225] "degC" XXX
+ SG_ HVAC_REAR_SET_TEMP : 48|8@1+ (1,-30) [-30|225] "degC" XXX
+ SG_ OUTSIDE_TEMP : 56|8@1+ (1,-40) [-40|215] "degC" XXX
 
 BO_ 1296 STATUS_510: 8 XXX
 
-BO_ 1312 STATUS_520: 8 XXX
+BO_ 1312 HVAC_CONTROL: 8 XXX
+ SG_ HVAC_AUTO : 0|1@1+ (1,0) [0|1] "" XXX
+ SG_ HVAC_AC : 6|1@1+ (1,0) [0|1] "" XXX
+ SG_ HVAC_MODE : 10|3@1+ (1,0) [0|7] "" XXX
+ SG_ UNKNOWN_520_B1_7 : 15|1@1+ (1,0) [0|1] "" XXX
+ SG_ HVAC_FRONT_BLOWER : 16|8@1+ (1,0) [0|255] "" XXX
+ SG_ HVAC_INTAKE_520 : 24|8@1+ (1,0) [0|255] "" XXX
+ SG_ UNKNOWN_520_B5 : 40|8@1+ (1,0) [0|255] "" XXX
+ SG_ HVAC_REAR_BLOWER : 48|8@1+ (1,0) [0|255] "" XXX
 
 BO_ 1792 NM_MASTER: 8 XXX
  SG_ NM_CMD : 8|8@1+ (1,0) [0|255] "" XXX
@@ -188,11 +198,23 @@ CM_ SG_ 1104 PARKING_BRAKE "1 = parking brake applied. Verified 2026-12-18 (3 cy
 CM_ SG_ 1104 ODOMETER "Odometer, km. = CAN2 0x465 ODOMETER. 170776 -> 170794 over two days; cluster shows 17x,xxx km.";
 CM_ SG_ 1104 TRIP_1 "Trip meter, 0.1 km. Moved with the odometer (+17.5 km, +0.3 km). A or B not checked. Not on CAN2.";
 CM_ SG_ 1104 TRIP_2 "Trip meter, 0.1 km (+17.6 km, +0.3 km). A or B not checked. Not on CAN2.";
-CM_ SG_ 1120 HVAC_TEMP "Old DBC (HAVC_TEMP), unverified.";
 CM_ SG_ 1120 UNKNOWN_460_B0_LOW "Changes around parking-brake / seatbelt events (low nibble 0x7 <-> 0x8). Maybe the warning chime; unverified.";
 CM_ BO_ 1792 "Network management master. b2-3 = present-node bitmap (0x17 0x1F seen). Nodes answer on 0x701-0x70C.";
 
+CM_ SG_ 1120 HVAC_FRONT_SET_TEMP "Front set temperature, raw - 30 degC (54 = 24 degC). Each press +1 degC = +1 count. Verified 2026-12-19. = CAN2 0x425 HVAC_FRONT_SET_TEMP.";
+CM_ SG_ 1120 HVAC_REAR_SET_TEMP "Rear set temperature, raw - 30 degC (52 = 22 degC). The rear is limited to at most 2 degC below the front: raising the front 24 -> 26 pushed the rear 22 -> 24. Verified 2026-12-19. Not on CAN2.";
+CM_ SG_ 1120 OUTSIDE_TEMP "Outside temperature, raw - 40 degC. 68 while the cluster showed 28 degC (2026-12-19 morning); 62-66 at night on 2026-12-17/18. One verified point. Not on CAN2.";
+CM_ BO_ 1312 "Climate control state (verified step by step 2026-12-19, trace_hvac_*). All of b0, b2 go to 0 when the climate system is switched OFF.";
+CM_ SG_ 1312 HVAC_AUTO "AUTO on (b0 bit 0). Cleared when the fan was changed by hand and when front defrost was pressed.";
+CM_ SG_ 1312 HVAC_AC "A/C on. b0 bits 3, 4 and 6 (0x58) set and clear together; bit 6 is used here. Defrost switches it on automatically. Not on CAN2.";
+CM_ SG_ 1312 HVAC_MODE "Vent mode, b1 bits 2-4: 1 face, 2 face+feet, 3 feet, 4 feet+defrost, 5 defrost. = CAN2 0x425 HVAC_MODE. AUTO changes it by itself.";
+CM_ SG_ 1312 UNKNOWN_520_B1_7 "Set with AUTO but also toggles on its own while AUTO stays on (owner saw no change). Unknown.";
+CM_ SG_ 1312 HVAC_FRONT_BLOWER "Front blower level: 0 off, 3 at fan 1, 4 at fan 2, 6 at fan 3. Fan speed setting itself is CAN2 0x425 HVAC_FAN_SPEED.";
+CM_ SG_ 1312 HVAC_INTAKE_520 "Intake: 0x12 recirculation, 0x2D / 0x24 fresh air (flap position?). = CAN2 0x425 HVAC_INTAKE.";
+CM_ SG_ 1312 UNKNOWN_520_B5 "24 with the rear fan at 1, 0 after setting the rear fan to 2. Unknown.";
+CM_ SG_ 1312 HVAC_REAR_BLOWER "Rear blower level: 2 at rear fan 1, 4 at rear fan 2. Not on CAN2.";
 VAL_ 832 GEAR_LEVER 0 "P" 4 "N" 5 "D" 7 "R" ;
 VAL_ 832 TRANS_GEAR 0 "P/N" 7 "R" ;
 VAL_ 1104 SEATBELT_DRIVER_UNBUCKLED 0 "buckled" 1 "unbuckled" ;
 VAL_ 1104 PARKING_BRAKE 0 "released" 1 "applied" ;
+VAL_ 1312 HVAC_MODE 1 "face" 2 "face+feet" 3 "feet" 4 "feet+defrost" 5 "defrost" ;

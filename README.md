@@ -40,6 +40,7 @@ compare the new signal with OBD PID 0C across P/R/N/D.
 | Parking lights / low beam / high beam | 0x425 b3.4 / b3.6 / b6.6 | AUTO at night sets parking lights and low beam |
 | Yaw rate | 0x405 b6-7 BE, (raw − 1000) × 0.1 °/s | = CAN1 0x380 b3-4. Scale provisional |
 | Engine RPM | 0x465 b1-2 BE, ×0.125 | |
+| Climate: front set temperature, vent mode, fan speed, intake | 0x425 b5 (raw − 30 °C), b3 bits 0-2, b4 low/high nibble | Rear setting, A/C, AUTO, outside temperature are on CAN1 (0x460 / 0x520) |
 | Odometer | 0x465 b5-7 BE, km | |
 | Button panel + steering-wheel buttons | 0x475 | |
 | Network management | 0x720–0x728 | Node 0x723 (probably the removed surround-view box) is missing |
