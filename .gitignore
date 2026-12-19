@@ -79,3 +79,4 @@ firmware/build_esp_can_slcan/speed/
 firmware/build_esp_can_slcan/firmware.bin
 firmware/esp_can_slcan/.pio/
 .claude/settings.local.json
+firmware/build_esp_can_slcan/odo/

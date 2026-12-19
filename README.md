@@ -71,14 +71,14 @@ Current firmware and Kotlin examples do not provide this feature.
 ```bash
 esptool --chip esp32s3 --before no-reset --after watchdog-reset write-flash \
   0x0 firmware/build_esp_can_slcan/bootloader.bin 0x8000 firmware/build_esp_can_slcan/partitions.bin \
-  0xe000 firmware/build_esp_can_slcan/boot_app0.bin 0x10000 firmware/build_esp_can_slcan/odo/firmware.bin
+  0xe000 firmware/build_esp_can_slcan/boot_app0.bin 0x10000 firmware/build_esp_can_slcan/steer_hvac/firmware.bin
 ```
 
 Hold BOOT while plugging the ESP32 in to enter download mode.
 
 **After flashing, switch the ignition off and on again.** While the ESP32 is in download mode it doesn't ACK, and with no ACKer on CAN2 the gateway stops sending on that bus.
 
-The `odo/` build is the current source and adds the `odo` field. It has been built but not yet run on the car; the build before it was verified on the car.
+The `steer_hvac/` build is the current source: it adds `steer`, `steer_raw` and `yaw` to the state line and a separate climate line (sent on change or on the `H` command). Verified on the car 2026-12-19: steering `null` before the first move, climate lines on every change. See [android/PROTOCOL.md](android/PROTOCOL.md).
 
 ## Status
 

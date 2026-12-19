@@ -41,6 +41,7 @@ USBHIDConsumerControl ConsumerControl;
 
 static bool slcanOpen = false;
 static bool eventsOn  = true;         // JSON vehicle-state lines for the head unit ('E1'/'E0')
+static bool hvacRequested = false;    // 'H': app asked for the climate line
 static bool canOk     = false;
 static char rateCode  = '6';          // SLCAN S-code, '6' = 500 kbit/s (car CAN2)
 // ACK mode (non-standard 'A1'/'A0'): TWAI NORMAL mode so the ESP32 ACKs frames,
@@ -242,6 +243,8 @@ static void handleCommand(const char *c, uint8_t n) {
     case 'E':                         // E1 = JSON vehicle-state events on, E0 = off
       if (n < 2 || (c[1] != '0' && c[1] != '1')) { err(); return; }
       eventsOn = (c[1] == '1'); ok(); return;
+    case 'H':                         // H = send the climate (hvac) line now (non-standard)
+      hvacRequested = true; ok(); return;
     case 'V': Serial.print("V0101\r"); return;
     case 'v': Serial.print("vSTD\r"); return;
     case 'N': {
@@ -329,8 +332,10 @@ static void emitFrame(const twai_message_t &m) {
 // ON by default (turn off with 'E0', on with 'E1'); suppressed while an SLCAN
 // channel is open so the two never mix on the serial port. One line per event:
 //   {"door":{"fl":0,"fr":1,"rl":0,"rr":0,"tg":0},"gear":"P","gear_raw":0,"brake":1,"rpm":775,"speed":12.5,"odo":170794,
-//    "turn":"L","stalk":{"l":1,"r":0},"blink":{"l":1,"r":0},"light":{"pos":1,"low":1,"high":0}}
-// sent immediately when a door, the gear, the brake, a turn signal or a light changes, and every 1 s as a
+//    "turn":"L","stalk":{"l":1,"r":0},"blink":{"l":1,"r":0},"light":{"pos":1,"low":1,"high":0},
+//    "steer":-12.25,"steer_raw":2831,"yaw":-1.5}
+// sent immediately when a door, the gear, the brake, a turn signal or a light changes,
+// when the steering angle moves >= 1 deg (every 0x405 frame = 10 Hz while in R), and every 1 s as a
 // heartbeat. Sources (all confirmed against CAN1 with simultaneous captures,
 // notes/can2_vs_can1.md):
 //   0x425: driver b0.0 (b1.4 = "any side door", NOT driver), front passenger b1.6, left rear b2.4, right rear b2.6,
@@ -347,6 +352,18 @@ static void emitFrame(const twai_message_t &m) {
 //   0x425 b3.4: parking/position lights, b3.6: low beam (both on in AUTO when dark), b6.6: high beam
 //          (= CAN1 0x440 b0.1 / b0.4 / b0.3). Fog lights and wipers are NOT on CAN2.
 // "turn": "L" / "R" / "H" (hazard) / "" — stalk, else lamps seen within the last 1 s.
+//   0x405 b3-4 BE: steering angle, (raw - 2880) x 0.25 deg, right positive (= CAN1 0x380 b1-2).
+//          After every engine start it reads 2880 until the car first reaches ~5 km/h:
+//          "steer" is null until the raw value has left 2880 (and again after ignition off).
+//   0x405 b6-7 BE: yaw rate, (raw - 1000) x 0.1 deg/s, turning right positive.
+//   With the ignition in ACC the gateway sends 0x405 = FF FF .. (speed 0xFFF, steering 5762):
+//          speed/yaw are reported as -1/null then.
+// Climate is a separate line, sent only when it changes or when the app sends 'H':
+//   {"hvac":{"temp":24,"mode":"face","mode_raw":1,"fan":1,"intake":"recirc","on":1}}
+//   0x425 b5 - 30 = front set temperature (deg C), b3 bits 0-2 = vent mode
+//   (1 face, 2 face+feet, 3 feet, 4 feet+defrost, 5 defrost), b4 low nibble = fan speed
+//   (0 = climate off), b4 high nibble = intake (1 recirculation, 4 fresh). b4 = 0xFF in ACC.
+//   Rear setting, A/C, AUTO and outside temperature are CAN1 only.
 // Coolant temperature is NOT on CAN2 (only on CAN1, likely 0x329 b1).
 // Never blocks: a line may be dropped/cut if the host isn't reading.
 // --------------------------------------------------------------------------
@@ -361,6 +378,12 @@ static int8_t lightPos = -1, lightLow = -1, lightHigh = -1;
 static uint32_t lampLAt = 0, lampRAt = 0;      // last time each indicator lamp was lit
 static const char *lastTurn = "";
 static uint32_t lastStateAt = 0;
+static int16_t steerRaw = -1, steerSentRaw = -1, yawRaw = -1;
+static bool steerValid = false;               // raw has left the 2880 start-up placeholder
+static bool vehOff = false;                   // 0x405 "no data" pattern (ignition ACC)
+static uint32_t last405At = 0;
+static int8_t hvMode = -1, hvFan = -1, hvIntake = -1;
+static int16_t hvTempRaw = -1;
 
 static inline int8_t bitOf(const uint8_t *d, int byteIx, int bit) { return (d[byteIx] >> bit) & 1; }
 
@@ -391,17 +414,45 @@ static void sendState() {
   char spd[12];                       // km/h with one decimal, -1 = not received
   if (speedRaw < 0) strcpy(spd, "-1");
   else snprintf(spd, sizeof(spd), "%d.%d", speedRaw / 8, (speedRaw % 8) * 10 / 8);
-  char line[300];
+  char st[16], yw[16];
+  if (steerValid && steerRaw >= 0) snprintf(st, sizeof(st), "%.2f", (steerRaw - 2880) * 0.25f);
+  else strcpy(st, "null");
+  if (yawRaw >= 0) snprintf(yw, sizeof(yw), "%.1f", (yawRaw - 1000) * 0.1f);
+  else strcpy(yw, "null");
+  steerSentRaw = steerRaw;
+  char line[384];
   int n = snprintf(line, sizeof(line),
       "{\"door\":{\"fl\":%d,\"fr\":%d,\"rl\":%d,\"rr\":%d,\"tg\":%d},"
       "\"gear\":\"%s\",\"gear_raw\":%d,\"brake\":%d,\"rpm\":%ld,\"speed\":%s,\"odo\":%ld,"
       "\"turn\":\"%s\",\"stalk\":{\"l\":%d,\"r\":%d},\"blink\":{\"l\":%d,\"r\":%d},"
-      "\"light\":{\"pos\":%d,\"low\":%d,\"high\":%d}}\n",
+      "\"light\":{\"pos\":%d,\"low\":%d,\"high\":%d},"
+      "\"steer\":%s,\"steer_raw\":%d,\"yaw\":%s}\n",
       doorFl, doorFr, doorRl, doorRr, doorTg, gearName(gearRaw), gearRaw, brake, (long)rpm, spd, (long)odoKm,
-      lastTurn, stalkL, stalkR, lampL, lampR, lightPos, lightLow, lightHigh);
+      lastTurn, stalkL, stalkR, lampL, lampR, lightPos, lightLow, lightHigh, st, steerRaw, yw);
   // TinyUSB's CDC TX FIFO is only 64 bytes (< one line), so don't wait for room for
   // the whole line: with a 0 ms TX timeout (setup) write() never blocks; if the host
   // stalls, a line may be cut short and the app's JSON parse simply skips it.
+  if (n > 0 && Serial.availableForWrite() > 0) Serial.write((const uint8_t *)line, n);
+}
+
+static const char *hvacModeName(int8_t m) {
+  switch (m) {
+    case 1: return "face"; case 2: return "face+feet"; case 3: return "feet";
+    case 4: return "feet+defrost"; case 5: return "defrost"; case -1: return "?";
+  }
+  return "-";
+}
+
+static void sendHvac() {
+  if (slcanOpen || !Serial) return;
+  char tmp[8];
+  if (hvTempRaw >= 0) snprintf(tmp, sizeof(tmp), "%d", hvTempRaw - 30); else strcpy(tmp, "null");
+  const char *in = hvIntake == 1 ? "recirc" : hvIntake == 4 ? "fresh" : hvIntake < 0 ? "?" : "-";
+  char line[160];
+  int n = snprintf(line, sizeof(line),
+      "{\"hvac\":{\"temp\":%s,\"mode\":\"%s\",\"mode_raw\":%d,\"fan\":%d,\"intake\":\"%s\","
+      "\"intake_raw\":%d,\"on\":%d}}\n",
+      tmp, hvacModeName(hvMode), hvMode, hvFan, in, hvIntake, hvFan < 0 ? -1 : (hvFan > 0));
   if (n > 0 && Serial.availableForWrite() > 0) Serial.write((const uint8_t *)line, n);
 }
 
@@ -417,17 +468,34 @@ static void trackState(const twai_message_t &m) {
     doorFl = fl; doorFr = fr; doorRl = rl; doorRr = rr; doorTg = tg;
     lightPos = pos; lightLow = low; lightHigh = high;
     if (changed) sendState();
+    int8_t mode = -1, fan = -1, intake = -1; int16_t temp = -1;
+    if (d[4] != 0xFF) { mode = d[3] & 7; fan = d[4] & 0x0F; intake = d[4] >> 4; temp = d[5]; }
+    if (mode != hvMode || fan != hvFan || intake != hvIntake || temp != hvTempRaw) {
+      hvMode = mode; hvFan = fan; hvIntake = intake; hvTempRaw = temp;
+      if (eventsOn) sendHvac();
+    }
   } else if (m.identifier == 0x405) {
     int8_t br = d[2] & 1;
     int16_t gear = d[1] & 0x0F;                     // high nibble is part of the speed
     int16_t sp = (d[0] << 4) | (d[1] >> 4);
-    bool speedStep = speedRaw < 0 || sp / 8 != speedRaw / 8;   // whole km/h changed
+    last405At = millis();
+    vehOff = (sp == 0xFFF);                         // ACC: gateway "no data" pattern
+    if (vehOff) sp = -1;
+    bool speedStep = (sp < 0) != (speedRaw < 0) || (sp >= 0 && sp / 8 != speedRaw / 8);
     speedRaw = sp;
+    int16_t s = (d[3] << 8) | d[4];
+    bool wasValid = steerValid;
+    if (vehOff) steerValid = false;
+    else if (!steerValid && s != 2880) steerValid = true;
+    steerRaw = s;
+    yawRaw = vehOff ? -1 : (int16_t)((d[6] << 8) | d[7]);
+    bool steerMoved = steerValid != wasValid ||
+                      (steerValid && (steerSentRaw < 0 || abs(s - steerSentRaw) >= 4 || gear == 7));
     int8_t sl = bitOf(d, 2, 6), sr = bitOf(d, 2, 7), ll = bitOf(d, 2, 4), lr = bitOf(d, 2, 2);
     if (ll) lampLAt = millis();
     if (lr) lampRAt = millis();
     bool changed = gear != gearRaw || br != brake || speedStep || sl != stalkL || sr != stalkR ||
-                   ll != lampL || lr != lampR;
+                   ll != lampL || lr != lampR || steerMoved;
     gearRaw = gear; brake = br; stalkL = sl; stalkR = sr; lampL = ll; lampR = lr;
     if (changed || strcmp(turnState(), lastTurn) != 0) sendState();
   } else if (m.identifier == 0x465) {
@@ -461,6 +529,8 @@ void loop() {
     if (!m.extd && m.identifier == 0x475 && m.data_length_code >= 8) handleButtons(m.data);
     trackState(m);
   }
+  if (hvacRequested) { hvacRequested = false; sendHvac(); }
+  if (steerValid && millis() - last405At > 2000) steerValid = false;   // bus silent: ignition off
   if (millis() - lastStateAt >= 1000) sendState();       // 1 s heartbeat
   delay(1);
 }

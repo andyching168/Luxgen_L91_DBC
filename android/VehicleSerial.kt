@@ -24,6 +24,13 @@ import com.hoho.android.usbserial.driver.UsbSerialProber
 import com.hoho.android.usbserial.util.SerialInputOutputManager
 import org.json.JSONObject
 
+data class ClimateState(
+    val tempC: Int?,         // front set temperature; null = not available
+    val mode: String,        // "face" "face+feet" "feet" "feet+defrost" "defrost" "?" "-"
+    val fan: Int,            // 0 = climate off, -1 unknown
+    val intake: String,      // "recirc" "fresh" "?" "-"
+)
+
 data class VehicleState(
     val doorFl: Int, val doorFr: Int, val doorRl: Int, val doorRr: Int, val tailgate: Int,
     val gear: String,      // "P" "R" "N" "D", "?" = not received, "-" = unmapped code
@@ -36,6 +43,9 @@ data class VehicleState(
     val stalkL: Int, val stalkR: Int,   // turn stalk, steady
     val blinkL: Int, val blinkR: Int,   // indicator lamps, flashing
     val lightPos: Int, val lightLow: Int, val lightHigh: Int,
+    val steerDeg: Double?,   // right positive; null = not valid yet (start-up until ~5 km/h, ACC)
+    val steerRaw: Int,
+    val yawDegS: Double?,    // turning right positive; null = not available
 ) {
     val anyDoorOpen get() = listOf(doorFl, doorFr, doorRl, doorRr, tailgate).any { it == 1 }
     val inReverse get() = gear == "R"
@@ -44,6 +54,7 @@ data class VehicleState(
 class VehicleSerial(
     private val context: Context,
     private val onState: (VehicleState) -> Unit,
+    private val onClimate: (ClimateState) -> Unit = {},
     private val onError: (Exception) -> Unit = {},
 ) : SerialInputOutputManager.Listener {
 
@@ -65,6 +76,7 @@ class VehicleSerial(
         p.dtr = true                       // ESP32 only sends while DTR is set
         port = p
         io = SerialInputOutputManager(p, this).also { it.start() }
+        runCatching { p.write("H\r".toByteArray(), 200) }   // ask for the climate line once
         return true
     }
 
@@ -89,6 +101,13 @@ class VehicleSerial(
 
     private fun parse(line: String) = runCatching {
         val j = JSONObject(line)
+        j.optJSONObject("hvac")?.let { h ->
+            onClimate(ClimateState(
+                if (h.isNull("temp")) null else h.optInt("temp"),
+                h.optString("mode", "?"), h.optInt("fan", -1), h.optString("intake", "?"),
+            ))
+            return@runCatching
+        }
         val d = j.getJSONObject("door")
         onState(VehicleState(
             d.optInt("fl", -1), d.optInt("fr", -1), d.optInt("rl", -1), d.optInt("rr", -1),
@@ -103,6 +122,9 @@ class VehicleSerial(
             j.optJSONObject("light")?.optInt("pos", -1) ?: -1,
             j.optJSONObject("light")?.optInt("low", -1) ?: -1,
             j.optJSONObject("light")?.optInt("high", -1) ?: -1,
+            if (!j.has("steer") || j.isNull("steer")) null else j.optDouble("steer"),
+            j.optInt("steer_raw", -1),
+            if (!j.has("yaw") || j.isNull("yaw")) null else j.optDouble("yaw"),
         ))
     }
 }

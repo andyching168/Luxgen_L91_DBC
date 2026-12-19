@@ -12,9 +12,10 @@ USB composite device, **VID 0x303A / PID 0x1001**:
 
 ```json
 {"door":{"fl":0,"fr":1,"rl":0,"rr":0,"tg":0},"gear":"P","gear_raw":0,"brake":1,"rpm":775,"speed":12.5,"odo":170794,
- "turn":"L","stalk":{"l":1,"r":0},"blink":{"l":1,"r":0},"light":{"pos":1,"low":1,"high":0}}
+ "turn":"L","stalk":{"l":1,"r":0},"blink":{"l":1,"r":0},"light":{"pos":1,"low":1,"high":0},
+ "steer":-12.25,"steer_raw":2831,"yaw":-1.5}
 ```
-(shown on two lines here; on the wire it is one line)
+(shown on three lines here; on the wire it is one line)
 
 | Field | Meaning | Values |
 |---|---|---|
@@ -34,26 +35,58 @@ USB composite device, **VID 0x303A / PID 0x1001**:
 | `light.pos` | parking/position lights | 1 / 0, -1 (AUTO at night → 1) |
 | `light.low` | low beam | 1 / 0, -1 (AUTO at night → 1) |
 | `light.high` | high beam | 1 / 0, -1 |
+| `steer` | steering wheel angle, degrees, **right positive** (0x405 b3-4: (raw − 2880) × 0.25) | number, or **`null` while not valid**: after every engine start until the car first reaches ~5 km/h, in ACC, and after the bus goes quiet. Shifting to R does not make it valid. Locks ≈ ±520° parked |
+| `steer_raw` | raw count | 2880 = start-up placeholder, 5762 = ACC; -1 = not received |
+| `yaw` | yaw rate, °/s, turning right positive (0x405 b6-7: (raw − 1000) × 0.1) | number; `null` in ACC or not received. Scale provisional |
 
 All of these were confirmed against CAN1 with simultaneous captures (lights and turn
-signals also against the cluster on video). **Not** on CAN2: coolant temperature, fog
+signals also against the cluster on video; steering calibrated on the car). **Not** on CAN2: coolant temperature, fog
 lights, wipers (CAN1 only). `light.low` can drive a
 day/night theme.
 
 When it's sent:
 - **immediately** when any door, the gear, the brake, a turn signal or a light changes,
-  or the speed crosses a whole km/h
+  the speed crosses a whole km/h, `steer` becomes valid/invalid or moves by ≥ 1°
   (while indicating that is ~3 lines/s because `blink` flashes);
+- **every 0x405 frame (10 Hz) while in R** with a valid `steer`, for reversing guidelines;
 - **every 1 s** as a heartbeat with the full state (so a freshly started app gets the
   current state within a second, and a missing heartbeat means the link is down).
 
 New fields may be added later. Ignore keys you don't know.
+
+**Steering at start-up.** The car withholds the angle after every start until ~5 km/h, so
+the first reverse out of a parking space has no live angle. The original surround-view box
+presumably used an angle stored at switch-off; do the same: save the last non-null `steer`
+when the link drops / ignition goes off, use it (marked as an estimate) while `steer` is
+null, and switch to the live value once it is valid. If the wheel was turned while the
+ignition was off, the estimate is wrong (the owner's manual warns about the same thing).
+
+## Climate line
+
+A separate line, **not** part of the heartbeat. Sent only when a climate value changes, or
+right after the app sends `H`:
+
+```json
+{"hvac":{"temp":24,"mode":"face","mode_raw":1,"fan":1,"intake":"recirc","intake_raw":1,"on":1}}
+```
+
+| Field | Meaning | Values |
+|---|---|---|
+| `temp` | front set temperature, °C (0x425 b5 − 30) | number; `null` = not received / ACC |
+| `mode` / `mode_raw` | vent mode (0x425 b3 bits 0-2) | `"face"` 1, `"face+feet"` 2, `"feet"` 3, `"feet+defrost"` 4, `"defrost"` 5; `"?"`/-1 = not received |
+| `fan` | front fan speed (0x425 b4 low nibble) | 0 = climate off, 1… ; -1 = not received |
+| `intake` / `intake_raw` | air intake (0x425 b4 high nibble) | `"recirc"` 1, `"fresh"` 4; `"?"`/-1 |
+| `on` | climate system on | 1 / 0 (= `fan` > 0), -1 |
+
+Rear set temperature, A/C, AUTO and the outside temperature are **not** on CAN2 (CAN1 0x460 /
+0x520 only). Send `H` once after opening the port to get the current climate state.
 
 ## Commands (optional, app → ESP32, end with `\r`)
 
 | Command | Effect |
 |---|---|
 | `E0` / `E1` | turn the JSON event stream off / on (default on) |
+| `H` | send the climate line now (answered even with `E0`) |
 | `D` | one diagnostics line (`DIAG twai ...`) |
 
 Don't send `L`/`O`: that switches the port to the raw SLCAN sniffer stream (used for
@@ -66,15 +99,12 @@ frames; the NM-emulation experiment is off unless explicitly started with `N7xx`
 
 ## Planned dynamic reversing guidelines
 
-This is a roadmap for an aftermarket Android head unit. The fields below
-are proposed additions to the existing JSON event.
+This is a roadmap for an aftermarket Android head unit.
 
-1. Calibrate the [steering signal](../notes/can2_vs_can1.md#steering-wheel-angle)
-   and determine when it becomes usable after startup.
-2. Have the ESP32-S3 read CAN2 0x405 bytes 3–4 as unsigned big-endian.
-   Send `steering_raw` and `steering_deg` (right positive) alongside `gear`
-   over USB CDC. Report unavailable angles as JSON null. Refresh on each
-   0x405 frame even when the wheel is held still so Android can detect stale data.
+1. ~~Calibrate the steering signal and determine when it becomes usable~~ done
+   2026-12-19 (0.25°/count, right positive, valid after ~5 km/h).
+2. ~~Send the angle from the ESP32-S3~~ done: `steer`, `steer_raw`, `yaw` in the state
+   line, 10 Hz while in R (firmware build `steer_hvac`).
 3. Extend VehicleSerial.kt to accept missing fields from older firmware.
    Verify that the head unit allows an overlay on its reverse camera feed.
    Show dynamic lines only in R with fresh, calibrated steering data.
