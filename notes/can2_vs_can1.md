@@ -312,4 +312,6 @@ from CAN2 0x405 b3-4 (same value as CAN1 0x380 b1-2).
   hypothesis above). An Android replacement has to do the same.
 - With the engine off / ACC, CAN2 0x405 = `FF FF 02 16 82 81 00 00`: speed 0xFFF, gear 0xF,
   steering 5762 (another "not available" value), and the ESC messages are absent on CAN1.
-- Still open: does it also become valid when the first move is in reverse above ~5 km/h?
+- **Shifting to R does not enable it**: after a fresh start, R engaged (brake held, not moving)
+  for ~27 s while turning the wheel → still 2880. So a reversing-camera overlay gets no live
+  angle on the first reverse out of a parking space. Not tested: actually reversing above ~5 km/h.
