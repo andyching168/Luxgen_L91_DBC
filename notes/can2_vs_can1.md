@@ -215,3 +215,20 @@ In the initial stationary tests the count stayed at 2880. In the drive it
 first changed at 22.45 s, before 0x380 b0 bit 7 cleared at 27.19 s.
 Neither that bit nor a center reading establishes validity. Repeat a cold
 start and check steering before and after moving.
+
+### When the steering angle becomes valid (2026-12-19 analysis of `trace_speed_can1.csv`)
+
+- Every capture after an ignition cycle and before driving: 0x380 b0 = `0x80`, steering
+  raw stuck at **2880** (placeholder), even with the engine running (e.g. `trace_lights2`).
+- Drive: wheels start turning at 18.2 s and the speed rises smoothly. At **22.45 s, 5.6 km/h,
+  ~4 m travelled**, the raw value **jumps** 2880 → 1090 (≈ −448°) and then tracks smoothly. So the
+  sensor already knew the absolute position; the value is withheld until a condition is met,
+  not learned by driving straight.
+- 0x380 b0 bit 7 clears later, at 27.19 s / 8.9 km/h / ~13 m. So it is not the steering-valid flag
+  (maybe the ABS start-up self-check, unverified).
+- After that it stays live while parked (pbrake/belt/eject captures: b0 `00`, raw 2889–2900,
+  small changes) until the ignition is switched off.
+- Threshold: one sample only. It could be speed ≈ 5.5 km/h, or ~4 m / ~4 s of movement. **Open:**
+  does it become valid when reversing straight out of a parking space below 5 km/h? That matters
+  for dynamic reversing guidelines (the first reverse after start-up may have no angle).
+  Test: cold start, reverse slowly without driving forward, and log 0x380.
