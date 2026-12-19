@@ -19,12 +19,13 @@ BO_ 790 ENGINE_316: 8 XXX
 
 BO_ 809 ENGINE_TEMP: 8 XXX
  SG_ COOLANT_TEMP : 15|8@0+ (0.75,-48) [-48|143.25] "degC" XXX
+ SG_ PEDAL_DEMAND_329 : 47|8@0+ (1,0) [0|255] "" XXX
 
 BO_ 821 THROTTLE_FUEL_STATUS: 8 XXX
  SG_ CRUISE_SWITCH : 2|1@0+ (1,0) [0|1] "" XXX
  SG_ CRUISE_ENABLED : 4|1@0+ (1,0) [0|1] "" XXX
- SG_ THROTTLE_POS : 24|8@1+ (1,0) [0|255] "" XXX
- SG_ THROTTLE_PEDAL_POS : 32|8@1+ (1,0) [0|255] "" XXX
+ SG_ ACCEL_PEDAL_B : 24|8@1+ (1,0) [0|255] "" XXX
+ SG_ ACCEL_PEDAL : 32|8@1+ (1,0) [0|255] "" XXX
  SG_ FUEL_LEVEL : 55|8@0+ (0.3984,0) [0|101.6] "%" XXX
 
 BO_ 832 GEAR_RPM_STATUS: 8 XXX
@@ -130,13 +131,14 @@ BA_ "GenMsgCycleTime" BO_ 1312 100;
 BA_ "GenMsgCycleTime" BO_ 1792 1000;
 
 CM_ "Luxgen 7 MPV (2009-2014) CAN1 = OBD/body bus, 500 kbit/s, read listen-only on the OBD port. Based on reference/luxgen_m7_2009.dbc, corrected and extended 2026-12-17..19 (notes/can2_vs_can1.md). Removed from the old DBC: 0x39A STEERING_ANGLE_STATUS, 0x51A, 0x521, 0x57A, 0x34A (these IDs do not exist on this car; they came from another car's DBC), and the 0x340 multiplexer. Steering wheel angle scale is provisional. Comments say 'verified' only for signals checked on the car; everything else is carried over from the old DBC and unverified. Other IDs seen: 0x701-0x70C NM nodes, 0x7DF/0x7E8/0x7E9 OBD.";
-CM_ BO_ 809 "Coolant in byte 1.";
+CM_ BO_ 809 "Coolant in byte 1, pedal-related demand in byte 5.";
 CM_ SG_ 809 COOLANT_TEMP "Coolant temperature. Verified against OBD PID 05 polled on the same bus: 179->86.2 vs OBD 86, 180->87.0 vs 87, 181->87.8 vs 88 degC (2026-12-18). Not on CAN2.";
 CM_ SG_ 821 FUEL_LEVEL "Fuel level, byte 6. 181 -> 72 %, matched the gauge at ~3/4 (2026-12-17).";
 CM_ SG_ 821 CRUISE_SWITCH "Old DBC, unverified.";
 CM_ SG_ 821 CRUISE_ENABLED "Old DBC, unverified.";
-CM_ SG_ 821 THROTTLE_POS "Old DBC ('throttle pos for cruise mode'), unverified.";
-CM_ SG_ 821 THROTTLE_PEDAL_POS "Old DBC ('real pedal pos'), unverified.";
+CM_ SG_ 821 ACCEL_PEDAL "Accelerator pedal position, byte 4 (old DBC THROTTLE_PEDAL_POS, 'real pedal pos'). 0 with the foot off (also while creeping in D), rises/falls first when the pedal moves. Up to 28 seen at parking-lot speeds (2026-12-18). Full-scale value and unit not yet known: press to the floor with the ignition on to find it. Not on CAN2.";
+CM_ SG_ 821 ACCEL_PEDAL_B "Same scale as ACCEL_PEDAL, follows it one frame (~15 ms) later (old DBC THROTTLE_POS). Either the second pedal-sensor channel or a filtered copy.";
+CM_ SG_ 809 PEDAL_DEMAND_329 "Byte 5. Jumps with the accelerator pedal (0 when released), overshoots and then sags while the pedal is held (e.g. pedal 14 -> 53 then 48). Probably an engine torque/load request; ~2.8-3.6x ACCEL_PEDAL. Unverified meaning.";
 CM_ BO_ 832 "Transmission status. Legacy message name retained for compatibility. Read engine rpm from 0x316.";
 CM_ SG_ 832 GEAR_LEVER "Selector lever: 0 P, 4 N, 5 D, 7 R (old DBC said N = 0). Byte 1 high nibble is 0x8. = CAN2 0x405 GEAR. Verified 2026-12-17/18.";
 CM_ SG_ 832 TRANS_GEAR "Gear actually engaged (old DBC TRANS_MODE): 0 in P/N, 7 in R, 1/2 seen in D at <= 20 km/h. Higher gears not yet seen.";

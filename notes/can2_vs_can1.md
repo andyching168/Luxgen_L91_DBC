@@ -268,3 +268,19 @@ varied during the parked lock-to-lock sweeps of 2026-12-17.
   −0.10 with speed alone. Fitted 9.9 counts per °/s assuming a 1.6 m rear track
   (provisional). Parked: 1000 (0 ± 2 °/s). Unlike the steering angle it is live right away,
   but it only tells you the car is turning while it moves, not where the wheel points.
+
+## Accelerator pedal (2026-12-19, from `trace_speed_can1.csv`)
+
+Reference: OBD PID 11 (throttle-plate position), which another device polls on CAN1. It
+only ranged 14–24 % in the parking lot and lags the pedal (idle control, ETC), so every
+pedal-related byte correlates only ~0.78 with it. Looking at the edges at full rate:
+
+| Field | Behaviour | Meaning |
+|---|---|---|
+| **CAN1 0x335 b4** | 0 foot off (also creeping in D), 1→28 when pressed; changes **first** | **accelerator pedal** (old DBC THROTTLE_PEDAL_POS) |
+| CAN1 0x335 b3 | same values, one frame (~15 ms) after b4 | second pedal channel or filtered copy (old DBC THROTTLE_POS) |
+| CAN1 0x329 b5 | jumps with the pedal, overshoots, sags while held (pedal 14 → 53 → 48) | probably torque/load request |
+| CAN1 0x316 b5 | 72–74 idle, drops to 67 under throttle (r = −0.92 with PID 11) | unknown (vacuum / ignition timing?) |
+
+**Not on CAN2.** Full scale is unknown (max seen 28): with the ignition on and the engine off,
+press the pedal to the floor and log 0x335 to get the 100 % value.
