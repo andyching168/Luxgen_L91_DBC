@@ -3,7 +3,7 @@
 CAN bus decoding for the **Luxgen 7 MPV (2009–2014, L91)**, by reverse engineering on a real car.
 
 - **CAN1** is the powertrain/chassis/body bus at 500 kbit/s: ECM, TCM, ABS/ESC, A/C, BCM, stalk module, front control module, cluster, gateway. It was read on the OBD port with a CANable 2.0 (gs_usb → SocketCAN, listen-only).
-- **CAN2** is the infotainment/telematics bus behind the gateway, also 500 kbit/s: THINK+ ECU, KCU, DVD head unit, centre panel (HMI), LDWS+. It was read with an ESP32-S3 (TWAI) on the connector of the removed Birdview ECU (360 camera, under the driver seat). The original head unit is still installed.
+- **CAN2** is the infotainment/telematics bus behind the gateway, also 500 kbit/s: THINK+ ECU, KCU, DVD head unit, centre panel (HMI), LDWS+. It was read with an ESP32-S3 (TWAI). The removed Birdview ECU (360 camera, under the driver seat) hangs off the THINK+ ECU, not off CAN2. The original head unit is still installed.
 - Most CAN2 traffic is the gateway forwarding CAN1 data, so CAN1 carries everything CAN2 has and more.
 
 Observed: a listen-only reader on that connector receives nothing, so the ESP32 ACKs. This conflicts with the NM nodes that answer on CAN2 and is being re-checked.
@@ -47,7 +47,7 @@ compare the new signal with OBD PID 0C across P/R/N/D.
 | Climate: front set temperature, vent mode, fan speed, intake | 0x425 b5 (raw − 30 °C), b3 bits 0-2, b4 low/high nibble | Rear setting, A/C, AUTO, outside temperature are on CAN1 (0x460 / 0x520) |
 | Odometer | 0x465 b5-7 BE, km | |
 | Button panel + steering-wheel buttons | 0x475 | |
-| Network management | 0x720–0x728 | Node 0x723 (probably the removed surround-view box) is missing |
+| Network management | 0x720–0x728 | Node 0x723 is missing (module unknown) |
 
 **CAN1 only** (not forwarded to CAN2): coolant temperature, parking brake (0x450 b0.7), driver seatbelt (0x450 b0.5), trip meters (0x450 b4-7), fog lights, wipers. The CD eject button was not detected on either bus.
 
@@ -61,7 +61,7 @@ and left is negative: `(raw − 2880) × 0.25°`, calibrated on the car (right 1
 counts, locks at about ±520° parked).
 
 **It reads 2880 after every engine start until the car first reaches ~5 km/h**, and it is
-not remembered across ignition off. The original surround-view box presumably drew from an
+not remembered across ignition off. The original Birdview (360 camera) system, through the THINK+ ECU, presumably drew from an
 angle it stored at switch-off; an Android replacement has to do the same and treat 2880
 before the first move as "unknown".
 

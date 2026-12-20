@@ -11,66 +11,66 @@ NS_ :
 
 BS_:
 
-BU_: GW AVM HMI
+BU_: GW THINK HMI
 
 
 BO_ 1029 GEAR_BRAKE_STATUS: 8 GW
- SG_ VEHICLE_SPEED : 7|12@0+ (0.125,0) [0|511.875] "km/h" AVM
- SG_ GEAR : 8|4@1+ (1,0) [0|15] "" AVM
- SG_ BRAKE_PRESSED : 16|1@1+ (1,0) [0|1] "" AVM
- SG_ TURN_RIGHT_LAMP : 18|1@1+ (1,0) [0|1] "" AVM
- SG_ TURN_LEFT_LAMP : 20|1@1+ (1,0) [0|1] "" AVM
- SG_ TURN_LEFT_STALK : 22|1@1+ (1,0) [0|1] "" AVM
- SG_ TURN_RIGHT_STALK : 23|1@1+ (1,0) [0|1] "" AVM
- SG_ STEERING_ANGLE : 31|16@0+ (0.25,-720) [-720|720] "deg" AVM
- SG_ YAW_RATE : 55|16@0+ (0.1,-100) [-100|6453.5] "deg/s" AVM
+ SG_ VEHICLE_SPEED : 7|12@0+ (0.125,0) [0|511.875] "km/h" THINK
+ SG_ GEAR : 8|4@1+ (1,0) [0|15] "" THINK
+ SG_ BRAKE_PRESSED : 16|1@1+ (1,0) [0|1] "" THINK
+ SG_ TURN_RIGHT_LAMP : 18|1@1+ (1,0) [0|1] "" THINK
+ SG_ TURN_LEFT_LAMP : 20|1@1+ (1,0) [0|1] "" THINK
+ SG_ TURN_LEFT_STALK : 22|1@1+ (1,0) [0|1] "" THINK
+ SG_ TURN_RIGHT_STALK : 23|1@1+ (1,0) [0|1] "" THINK
+ SG_ STEERING_ANGLE : 31|16@0+ (0.25,-720) [-720|720] "deg" THINK
+ SG_ YAW_RATE : 55|16@0+ (0.1,-100) [-100|6453.5] "deg/s" THINK
 
 BO_ 1045 BODY_STATUS_415: 8 GW
- SG_ UNKNOWN_415_B2_1 : 17|1@1+ (1,0) [0|1] "" AVM
+ SG_ UNKNOWN_415_B2_1 : 17|1@1+ (1,0) [0|1] "" THINK
 
 BO_ 1061 DOOR_STATUS: 8 GW
- SG_ DOOR_FL : 0|1@1+ (1,0) [0|1] "" AVM
- SG_ TAILGATE : 8|1@1+ (1,0) [0|1] "" AVM
- SG_ ANY_SIDE_DOOR_OPEN : 12|1@1+ (1,0) [0|1] "" AVM
- SG_ DOOR_FR : 14|1@1+ (1,0) [0|1] "" AVM
- SG_ DOOR_LOCKED : 10|1@1+ (1,0) [0|1] "" AVM
- SG_ RL_LOCK_ACTUATOR_STATUS : 16|1@1+ (1,0) [0|1] "" AVM
- SG_ RR_LOCK_ACTUATOR_STATUS : 18|1@1+ (1,0) [0|1] "" AVM
- SG_ DOOR_RL : 20|1@1+ (1,0) [0|1] "" AVM
- SG_ DOOR_RR : 22|1@1+ (1,0) [0|1] "" AVM
- SG_ POSITION_LIGHTS : 28|1@1+ (1,0) [0|1] "" AVM
- SG_ LOW_BEAM : 30|1@1+ (1,0) [0|1] "" AVM
- SG_ HIGH_BEAM : 54|1@1+ (1,0) [0|1] "" AVM
- SG_ HVAC_MODE : 24|3@1+ (1,0) [0|7] "" AVM
- SG_ HVAC_FAN_SPEED : 32|4@1+ (1,0) [0|15] "" AVM
- SG_ HVAC_INTAKE : 36|4@1+ (1,0) [0|15] "" AVM
- SG_ HVAC_FRONT_SET_TEMP : 40|8@1+ (1,-30) [-30|225] "degC" AVM
+ SG_ DOOR_FL : 0|1@1+ (1,0) [0|1] "" THINK
+ SG_ TAILGATE : 8|1@1+ (1,0) [0|1] "" THINK
+ SG_ ANY_SIDE_DOOR_OPEN : 12|1@1+ (1,0) [0|1] "" THINK
+ SG_ DOOR_FR : 14|1@1+ (1,0) [0|1] "" THINK
+ SG_ DOOR_LOCKED : 10|1@1+ (1,0) [0|1] "" THINK
+ SG_ RL_LOCK_ACTUATOR_STATUS : 16|1@1+ (1,0) [0|1] "" THINK
+ SG_ RR_LOCK_ACTUATOR_STATUS : 18|1@1+ (1,0) [0|1] "" THINK
+ SG_ DOOR_RL : 20|1@1+ (1,0) [0|1] "" THINK
+ SG_ DOOR_RR : 22|1@1+ (1,0) [0|1] "" THINK
+ SG_ POSITION_LIGHTS : 28|1@1+ (1,0) [0|1] "" THINK
+ SG_ LOW_BEAM : 30|1@1+ (1,0) [0|1] "" THINK
+ SG_ HIGH_BEAM : 54|1@1+ (1,0) [0|1] "" THINK
+ SG_ HVAC_MODE : 24|3@1+ (1,0) [0|7] "" THINK
+ SG_ HVAC_FAN_SPEED : 32|4@1+ (1,0) [0|15] "" THINK
+ SG_ HVAC_INTAKE : 36|4@1+ (1,0) [0|15] "" THINK
+ SG_ HVAC_FRONT_SET_TEMP : 40|8@1+ (1,-30) [-30|225] "degC" THINK
 
 BO_ 1077 STATUS_435: 8 GW
 
 BO_ 1125 ENGINE_STATUS: 8 GW
- SG_ ENGINE_RPM : 15|16@0+ (0.125,0) [0|8191.875] "rpm" AVM
- SG_ ODOMETER : 47|24@0+ (1,0) [0|16777215] "km" AVM
+ SG_ ENGINE_RPM : 15|16@0+ (0.125,0) [0|8191.875] "rpm" THINK
+ SG_ ODOMETER : 47|24@0+ (1,0) [0|16777215] "km" THINK
 
 BO_ 1141 PANEL_BUTTONS: 8 HMI
- SG_ BTN_RIGHT_BOTTOM : 2|1@1+ (1,0) [0|1] "" AVM
- SG_ BTN_RIGHT_MIDDLE : 3|1@1+ (1,0) [0|1] "" AVM
- SG_ BTN_RIGHT_TOP : 4|1@1+ (1,0) [0|1] "" AVM
- SG_ BTN_LEFT_BOTTOM : 5|1@1+ (1,0) [0|1] "" AVM
- SG_ BTN_LEFT_MIDDLE : 6|1@1+ (1,0) [0|1] "" AVM
- SG_ BTN_LEFT_TOP : 7|1@1+ (1,0) [0|1] "" AVM
- SG_ BTN_RADIO : 8|1@1+ (1,0) [0|1] "" AVM
- SG_ BTN_UP : 9|1@1+ (1,0) [0|1] "" AVM
- SG_ BTN_DOWN : 10|1@1+ (1,0) [0|1] "" AVM
- SG_ BTN_LEFT : 11|1@1+ (1,0) [0|1] "" AVM
- SG_ BTN_RIGHT : 12|1@1+ (1,0) [0|1] "" AVM
- SG_ KNOB_RIGHT : 13|1@1+ (1,0) [0|1] "" AVM
- SG_ KNOB_LEFT : 14|1@1+ (1,0) [0|1] "" AVM
- SG_ BTN_NAVI : 23|1@1+ (1,0) [0|1] "" AVM
- SG_ BTN_PLAY_PAUSE : 29|1@1+ (1,0) [0|1] "" AVM
- SG_ SWC_HANGUP : 53|1@1+ (1,0) [0|1] "" AVM
- SG_ SWC_ANSWER : 54|1@1+ (1,0) [0|1] "" AVM
- SG_ SWC_VOICE : 55|1@1+ (1,0) [0|1] "" AVM
+ SG_ BTN_RIGHT_BOTTOM : 2|1@1+ (1,0) [0|1] "" THINK
+ SG_ BTN_RIGHT_MIDDLE : 3|1@1+ (1,0) [0|1] "" THINK
+ SG_ BTN_RIGHT_TOP : 4|1@1+ (1,0) [0|1] "" THINK
+ SG_ BTN_LEFT_BOTTOM : 5|1@1+ (1,0) [0|1] "" THINK
+ SG_ BTN_LEFT_MIDDLE : 6|1@1+ (1,0) [0|1] "" THINK
+ SG_ BTN_LEFT_TOP : 7|1@1+ (1,0) [0|1] "" THINK
+ SG_ BTN_RADIO : 8|1@1+ (1,0) [0|1] "" THINK
+ SG_ BTN_UP : 9|1@1+ (1,0) [0|1] "" THINK
+ SG_ BTN_DOWN : 10|1@1+ (1,0) [0|1] "" THINK
+ SG_ BTN_LEFT : 11|1@1+ (1,0) [0|1] "" THINK
+ SG_ BTN_RIGHT : 12|1@1+ (1,0) [0|1] "" THINK
+ SG_ KNOB_RIGHT : 13|1@1+ (1,0) [0|1] "" THINK
+ SG_ KNOB_LEFT : 14|1@1+ (1,0) [0|1] "" THINK
+ SG_ BTN_NAVI : 23|1@1+ (1,0) [0|1] "" THINK
+ SG_ BTN_PLAY_PAUSE : 29|1@1+ (1,0) [0|1] "" THINK
+ SG_ SWC_HANGUP : 53|1@1+ (1,0) [0|1] "" THINK
+ SG_ SWC_ANSWER : 54|1@1+ (1,0) [0|1] "" THINK
+ SG_ SWC_VOICE : 55|1@1+ (1,0) [0|1] "" THINK
 
 BO_ 1173 STATUS_495: 8 GW
 
@@ -107,9 +107,9 @@ BA_ "GenMsgCycleTime" BO_ 1826 1000;
 BA_ "GenMsgCycleTime" BO_ 1828 1000;
 BA_ "GenMsgCycleTime" BO_ 1832 1000;
 
-CM_ "Luxgen 7 MPV CAN2 = infotainment/telematics bus behind the gateway (modules per LAN-8: THINK+ ECU, KCU, DVD head unit, HMI, LDWS+; two external 120 ohm terminators), 500 kbit/s. Read with the ESP32-S3 TWAI sniffer (TX GPIO5 / RX GPIO4) on the CAN2 connector of the removed Birdview ECU (360 camera, under the driver seat). The original head unit is still installed. Observed: a listen-only reader receives nothing, so the reader ACKs (TWAI NORMAL mode); this conflicts with NM nodes answering and is being re-checked. Most messages are the gateway (GW) forwarding CAN1 data; mappings were confirmed with simultaneous CAN1+CAN2 captures on 2026-12-17 (notes/can2_vs_can1.md). Not on CAN2: coolant temperature (no CAN2 byte followed the warm-up). Turn signals and head lights confirmed 2026-12-18 (0x405 / 0x425). Not on CAN2: fog lights, wipers. Odometer in 0x465. Vehicle speed confirmed 2026-12-18 (0x405, slow drive with cluster video). 0x415/0x435 stayed all-zero while driving too.";
+CM_ "Luxgen 7 MPV CAN2 = infotainment/telematics bus behind the gateway (modules per LAN-8: THINK+ ECU, KCU, DVD head unit, HMI, LDWS+; two external 120 ohm terminators), 500 kbit/s. Read with the ESP32-S3 TWAI sniffer (TX GPIO5 / RX GPIO4) at a CAN2 tap point still to be confirmed (not the Birdview ECU, which is on the THINK+ ECU, not on CAN2). The original head unit is still installed. Observed: a listen-only reader receives nothing, so the reader ACKs (TWAI NORMAL mode); this conflicts with NM nodes answering and is being re-checked. Most messages are the gateway (GW) forwarding CAN1 data; mappings were confirmed with simultaneous CAN1+CAN2 captures on 2026-12-17 (notes/can2_vs_can1.md). Not on CAN2: coolant temperature (no CAN2 byte followed the warm-up). Turn signals and head lights confirmed 2026-12-18 (0x405 / 0x425). Not on CAN2: fog lights, wipers. Odometer in 0x465. Vehicle speed confirmed 2026-12-18 (0x405, slow drive with cluster video). 0x415/0x435 stayed all-zero while driving too.";
 CM_ BU_ GW "Gateway ECU: forwards/filters CAN1 data to CAN2 (both 500 kbit/s). Probably the NM master 0x720.";
-CM_ BU_ AVM "Birdview ECU (360 camera), black box under the driver seat (owner 2026-12-20). Removed; the head unit reports a 360 system fault. The ESP32-S3 reads CAN2 at its connector. (The 2013 CEO manual has a surround-view module on RS-485 instead; this car differs.)";
+CM_ BU_ THINK "THINK+ ECU, the CAN2 telematics/display controller (LAN-8). The Birdview ECU (360 camera, removed, black box under the driver seat) hangs off the THINK+ ECU, not off CAN2 (owner 2026-12-20; matches the manual's RS-485 link). Receivers here are nominal: who actually consumes each signal is not verified.";
 CM_ BU_ HMI "Centre control panel (HMI), a CAN2 node per LAN-8. Sender of 0x475 inferred.";
 CM_ BO_ 1029 "Vehicle speed + gear + brake + turn signals. Mirrors CAN1 0x340 b1 (low nibble), 0x360 bit42, 0x410 b0.1/b0.2 and 0x420 b1.1/b1.2.";
 CM_ SG_ 1029 TURN_LEFT_STALK "Turn stalk in the left position (= CAN1 0x410 b0.1, old DBC LEFT_SIGNAL_SWITCH). Steady while held; 0 for hazards. Verified 2026-12-18.";
@@ -141,7 +141,7 @@ CM_ SG_ 1125 ODOMETER "Odometer, whole km. = CAN1 0x450 b1-3. 170776 on 2026-12-
 CM_ BO_ 1141 "Centre-console button panel + steering-wheel buttons. Bit mapping taken from the esp_can firmware (andyching168/esp_can), which turns these into keyboard keys. Enter = KNOB_LEFT and KNOB_RIGHT together (0x60).";
 CM_ BO_ 1173 "Raw 41 00 .. constant so far. Meaning unknown.";
 CM_ BO_ 1824 "Network management master. Sent every 1 s; every present node answers right after it.";
-CM_ SG_ 1824 NM_NODES_0_7 "Bitmap of present nodes 0-7 (bit n = node 0x720+n). Observed 0x17 = nodes 0,1,2,4; node 3 (0x723, probably the removed surround-view box) missing.";
+CM_ SG_ 1824 NM_NODES_0_7 "Bitmap of present nodes 0-7 (bit n = node 0x720+n). Observed 0x17 = nodes 0,1,2,4; node 3 (0x723) missing; which module that is is unknown (not the Birdview ECU, which is not on CAN2).";
 CM_ SG_ 1824 NM_NODES_8_15 "Bitmap of present nodes 8-15. Observed 0x01 = node 8.";
 CM_ SG_ 1824 NM_CMD "Always 0x06 so far.";
 

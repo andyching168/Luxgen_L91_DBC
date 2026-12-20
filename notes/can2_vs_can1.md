@@ -2,7 +2,7 @@
 
 **Note 2026-12-20:** per the service manual, CAN2 is the infotainment bus (THINK+, KCU, DVD,
 HMI, LDWS+) and the surround-view module is on RS-485 behind THINK+, not on CAN2. See
-`architecture.md`; "surround-view box bus" below means "CAN2 at the removed box's connector".
+`architecture.md`. The removed Birdview ECU (360 camera) hangs off THINK+, not CAN2, so "surround-view box bus" / "the box's CAN connection" below are wrong; read them as "CAN2 where the ESP32 taps it".
 
 **Correction 2026-12-19 (owner):** the original head unit is still installed and the battery
 was never disconnected; only the **surround-view (AVM / Side View+) box** was removed. The
@@ -516,6 +516,9 @@ the car's motion.
 
 - **What it is:** a black box under the driver seat, labelled **"Birdview ECU"**, i.e. the 360°
   camera ECU. With it removed, the original head unit shows a 360 system fault.
-- **Difference from the CEO manual:** there the surround-view module talks RS-485 to the THINK+
-  ECU. On this car the Birdview ECU's connector carries CAN2, which is where the ESP32 reads it.
-  Probably an earlier generation, wired differently.
+- **How it is wired:** to the THINK+ ECU, **not to CAN2** (owner, correcting an earlier note
+  here). That matches the manual, where the surround-view module talks RS-485 to THINK+.
+- **Consequences for these notes:**
+  - "Surround-view box bus" and "the box's CAN connection" in older text are wrong.
+  - Where the ESP32 taps CAN2 is to be confirmed.
+  - NM node 0x723 is not the Birdview ECU.

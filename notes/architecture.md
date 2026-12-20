@@ -122,19 +122,19 @@ The manual's CAN2 modules:
 | 0x720 | Gateway (probably) | NM master; bitmap 0x17/0x01 = nodes 0, 1, 2, 4, 8 |
 | 0x721, 0x722 | ? | Present in ACC: two of THINK+ / KCU / DVD / HMI |
 | 0x724, 0x728 | ? | Join at ignition ON (with 0x475), so the HMI is likely one of them |
-| 0x723 | missing | Probably the removed Birdview ECU |
+| 0x723 | missing | Unknown (not the Birdview ECU, which is not on CAN2) |
 
 ### The removed box, and the open ACK question
 
 - **The removed box is the "Birdview ECU"** (owner, 2026-12-20): black, under the driver seat.
   The head unit now reports a 360 system fault.
-- **This differs from the CEO manual**, which puts the surround-view module on RS-485 behind
-  THINK+. On this car its connector carries CAN2.
-- **The ACK observation still needs a second look.** We saw that a listen-only reader receives
-  nothing without the ESP32 ACKing. But NM nodes 0x721, 0x722, 0x724 and 0x728 answer, and any
-  working node on the same wires would ACK.
-  - Either the Birdview ECU's CAN2 branch is separate from the rest, or the listen-only test had
-    another cause.
+- **It is connected to the THINK+ ECU, not to CAN2.** That matches the manual: the surround-view
+  module talks RS-485 to THINK+.
+- **Where the ESP32 taps CAN2 is still to be confirmed.** The earlier notes assumed it was the
+  box's connector.
+- **The ACK observation needs a second look.** We saw that a listen-only reader receives nothing
+  without the ESP32 ACKing. But NM nodes 0x721, 0x722, 0x724 and 0x728 answer, and any working
+  node on the same wires would ACK.
   - Re-test: in listen-only mode, read CAN2 at the OBD pins with the ESP32 unplugged.
 
 ## Level 5: not on CAN
