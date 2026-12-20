@@ -527,3 +527,34 @@ the car's motion.
   - "Surround-view box bus" and "the box's CAN connection" in older text are wrong.
   - Where the ESP32 taps CAN2 is to be confirmed.
   - NM node 0x723 is not the Birdview ECU.
+
+## Reversing guidelines and the start-up steering angle: what the manuals say (2026-12-20)
+
+Sources:
+- 2011 Luxgen 7 (SUV, same electrics generation) `02_DI驾驶员信息系统.pdf`, Eagle View+, DI-129..137.
+- CEO `27-照明系统LT/.../AFS` (LT-9, DTC-21).
+
+- **The Birdview ECU** (Eagle View+ control module) **has no CAN connection.** Its only links to
+  THINK+ are (DI-136):
+  - **video:** NTSC/CVBS, Bird Video to THINK+ D7/D18;
+  - **control:** RS-485, Birdview B19/B20/B9/B10 ↔ THINK+ A18/A5/A19/A6.
+  So it cannot read the steering angle by itself.
+- **The predicted path line:** in the rear single-camera view the head unit draws a 行车路径预测线
+  that "changes with the steering-wheel angle" (DI-132/133). It also draws static distance lines
+  (red 0–55 cm, yellow 56–100 cm, green 101–200 cm) and blue vehicle-width lines 251 cm apart.
+  **No speed condition or start-up behaviour is documented.**
+- **The only steering-angle source on the car is the ABS/ESC unit.** Its sensor signal goes
+  through CAN and the gateway. The AFS headlamps get it the same way: ESC → CAN → gateway → a
+  dedicated PWM line to the AFS ECU (LT DTC-21). AFS swivelling only works in a forward gear above
+  10 km/h, and after the battery is reconnected it needs about 200 m of straight driving to
+  re-zero.
+- **Conclusion:**
+  - Every consumer depends on the ESC angle: THINK+ / Birdview through CAN2, AFS through the
+    gateway's PWM.
+  - The ESC cannot know the absolute angle before the car moves (BRC-178, see above).
+  - So on this car the path line **cannot follow the wheel from a fresh start until the car has
+    rolled to about 5 km/h**, unless THINK+ remembers the last valid angle across ignition off.
+    THINK+ is on the CAN2 list as awake in OFF too.
+  - The manual does not say whether THINK+ remembers. So the 5 km/h wait is **normal for the ESC
+    data**. Whether the original screen showed a frozen or straight line until then is not
+    documented.
