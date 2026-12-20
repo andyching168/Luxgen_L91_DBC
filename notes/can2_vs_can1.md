@@ -450,7 +450,8 @@ battery voltage (12-14.4 V).
 - **b1.0 is a status, not a command.** It is BCM status (driver-door lock position or the BCM's
   lock state), added as `DOOR_LOCKED` (candidate). It can't be a lock request on CAN, because the
   manual has none.
-- **Unlocking from an app cannot be done by replaying a CAN frame.** The options are:
+- **Correction (2026-12-20):** this applies to the lock switch, the key cylinder and the plain remote. On **smart-key (KCU) cars the KCU sends lock/unlock and sliding-door requests to the BCM over CAN** (BL 智能型钥匙, KCU DTC pages). If this car has the smart key, replaying that frame is a possible route; see `architecture.md`, item 1.
+- **For the wired inputs, unlocking from an app cannot be done by replaying a CAN frame.** The options are:
   1. **Wire into the lock/unlock switch lines** (BCM I-7 A3 = unlock, A2 = lock, at the
      driver's power-window switch D-3 A8/A9). Pulling A3 briefly to ground acts like pressing
      unlock. Use a relay or an open-collector transistor driven by the ESP32. Needs the door
