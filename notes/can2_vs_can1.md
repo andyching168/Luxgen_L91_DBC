@@ -558,3 +558,8 @@ Sources:
   - The manual does not say whether THINK+ remembers. So the 5 km/h wait is **normal for the ESC
     data**. Whether the original screen showed a frozen or straight line until then is not
     documented.
+- **Owner, 2026-12-20:** the owner's manual presents the reversing guidelines as a *parking* aid,
+  and the original Birdview system has no forward (front-camera) path line. When parking, the
+  car has normally already driven above 5 km/h, so the angle is valid. The start-up gap only
+  matters when reversing out of a space right after starting. No need to re-install the
+  Birdview ECU to test this.
