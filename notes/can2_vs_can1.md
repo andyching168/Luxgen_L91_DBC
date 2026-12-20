@@ -1,4 +1,8 @@
-# CAN2 (surround-view box bus) vs CAN1 (OBD bus) — 2026-12-17
+# CAN2 vs CAN1 — 2026-12-17
+
+**Note 2026-12-20:** per the service manual, CAN2 is the infotainment bus (THINK+, KCU, DVD,
+HMI, LDWS+) and the surround-view module is on RS-485 behind THINK+, not on CAN2. See
+`architecture.md`; "surround-view box bus" below means "CAN2 at the removed box's connector".
 
 **Correction 2026-12-19 (owner):** the original head unit is still installed and the battery
 was never disconnected; only the **surround-view (AVM / Side View+) box** was removed. The

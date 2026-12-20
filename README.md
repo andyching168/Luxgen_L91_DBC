@@ -2,16 +2,20 @@
 
 CAN bus decoding for the **Luxgen 7 MPV (2009–2014, L91)**, by reverse engineering on a real car.
 
-- **CAN1** is the OBD/body bus at 500 kbit/s. It was read with a CANable 2.0 (gs_usb → SocketCAN, listen-only).
-- **CAN2** is the bus the surround-view (AVM / Side View+) box was connected to, also 500 kbit/s. The box was removed and an ESP32-S3 (TWAI) sits in its place. The original head unit is still installed.
+- **CAN1** is the powertrain/chassis/body bus at 500 kbit/s: ECM, TCM, ABS/ESC, A/C, BCM, stalk module, front control module, cluster, gateway. It was read on the OBD port with a CANable 2.0 (gs_usb → SocketCAN, listen-only).
+- **CAN2** is the infotainment/telematics bus behind the gateway, also 500 kbit/s: THINK+ ECU, KCU, DVD head unit, centre panel (HMI), LDWS+. It was read with an ESP32-S3 (TWAI) on the connector of a removed box (owner: the surround-view box). The original head unit is still installed.
+- Most CAN2 traffic is the gateway forwarding CAN1 data, so CAN1 carries everything CAN2 has and more.
 
-Nothing else ACKs on CAN2 without the box, so **CAN2 needs a node that ACKs**: a listen-only reader sees nothing. Most CAN2 traffic is the gateway forwarding CAN1 data.
+Observed: a listen-only reader on that connector receives nothing, so the ESP32 ACKs. This conflicts with the NM nodes that answer on CAN2 and is being re-checked.
+
+The layered overview of both buses, by module, and of the systems that are not on CAN (parking sensors, lock requests, sliding doors) is in [`notes/architecture.md`](notes/architecture.md).
 
 ## Files
 
 | Path | What |
 |---|---|
-| [`luxgen_mpv_can2.dbc`](luxgen_mpv_can2.dbc) | **CAN2 (surround-view box bus) DBC**, 12 messages and 48 signals, `cantools` strict-valid |
+| [`notes/architecture.md`](notes/architecture.md) | Network architecture from the service manual: which module sits on which bus, which IDs each one sends, and what is not on CAN |
+| [`luxgen_mpv_can2.dbc`](luxgen_mpv_can2.dbc) | **CAN2 (infotainment bus) DBC**, 12 messages and 48 signals, `cantools` strict-valid |
 | [`notes/can2_vs_can1.md`](notes/can2_vs_can1.md) | All findings: CAN2↔CAN1 mapping, test method, timings, and the CAN1-only signals |
 | [`luxgen_mpv_can1.dbc`](luxgen_mpv_can1.dbc) | **CAN1 (OBD/body bus) DBC**, corrected and extended: speed, gear, rpm, coolant, fuel, lights, wipers, parking brake, seatbelt, odometer, trip meters |
 | [`reference/luxgen_m7_2009.dbc`](reference/luxgen_m7_2009.dbc) | The original CAN1 DBC from [QTdashboard](https://github.com/andyching168/QTdashboard), unchanged, kept for reference |
