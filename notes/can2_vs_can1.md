@@ -460,3 +460,62 @@ flag"):
 - The remote.
 - The key in the driver's door.
 - Each sliding door opened while locked and while unlocked.
+
+## Why the steering angle needs about 5 km/h: the service manual explains it (2026-12-20)
+
+Sources: `17-煞车控制系统BRC/ESC、TCS、BS系统/02_系统说明` (BRC-178), DTCs C1171–C1175 (BRC-408..433),
+`05_ABS、ESC电气单元各端子与参考值`.
+
+**The sensor** (I-32 on the steering column) is read by the ABS/ESC unit, not sent on CAN by
+itself:
+
+- **Signals:** two analog **0–5 V** signals, phase A (ESC pin 43) and phase B (pin 42), from two
+  brushes (wipers) mounted **90° apart**. C1175 checks that the gap is 90 ± 16°.
+- **Supply:** 5 V on pin 12; return on pin 33.
+- **What the ESC gets from it:** the angle within one revolution, and the direction of rotation
+  from the A/B relationship. It does **not** know which revolution the wheel is on.
+- **Why that matters:** the wheel turns about 2.9 revolutions lock to lock, and nothing is stored
+  across ignition off.
+
+So at power-up the ESC knows the angle modulo one revolution but not the absolute angle. It reports
+the placeholder (2880) with 0x380 b0 bit 7 = 1 until it has worked out the absolute angle from
+the car's motion.
+
+**Centring (C1171, BRC-178):**
+
+- The absolute centre (0°) is found from the yaw-rate/lateral-acceleration sensor and the wheel
+  speed sensors.
+- It is normally learned within about 10 s of driving **straight on a level road at 10 km/h or
+  more**.
+- That is also the manual's calibration procedure after service: wheel straight, drive straight
+  above 10 km/h for about 10 s.
+- **When the DTC sets:** C1171 if the wheel still has not come back to centre after more than
+  600 s above 40 km/h. C1172 if the offset of the learned centre exceeds 40°.
+
+**Our logs show the same two stages:**
+
+| Drive | Stage 1: value appears, flag still 1 | Stage 2: flag b0.7 clears |
+|---|---|---|
+| `speed` | 22.45 s at 5.6 km/h: 2880 → 1090 (−447.5°) | 27.19 s at 8.9 km/h (value 2869) |
+| `steer2` | 98.89 s at 5.2 km/h: 2880 → 1848 (−258°) | 102.01 s at 8.2 km/h (value 2933) |
+
+- **Stage 1, at about 5 km/h:** the ESC picks the revolution. It compares the path implied by the
+  left/right wheel-speed difference and the yaw rate with the in-revolution angle. Stationary, both
+  are zero, so the turn cannot be chosen. That is why the R gear alone does nothing.
+- **Stage 2, at about 8–9 km/h, 3–5 s later:** the angle is confirmed (flag cleared). Fine
+  centring continues above 10 km/h, driving straight.
+- **The 5 km/h and 8–9 km/h thresholds are ESC calibration values.** We measured them; the manual
+  only states the 10 km/h centring condition.
+- **Consequences:**
+  - Nothing on CAN, and no change to the car, can make the angle available before the car rolls.
+    An app has to remember the last angle itself, as already planned.
+  - The ESP32 firmware treats the angle as valid as soon as CAN2 0x405 leaves 2880, which is
+    stage 1. CAN1 0x380 b0.7 is the stricter flag (stage 2).
+
+## The removed box (owner, 2026-12-20)
+
+- **What it is:** a black box under the driver seat, labelled **"Birdview ECU"**, i.e. the 360°
+  camera ECU. With it removed, the original head unit shows a 360 system fault.
+- **Difference from the CEO manual:** there the surround-view module talks RS-485 to the THINK+
+  ECU. On this car the Birdview ECU's connector carries CAN2, which is where the ESP32 reads it.
+  Probably an earlier generation, wired differently.
