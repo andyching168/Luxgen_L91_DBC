@@ -34,7 +34,7 @@ the content of the message, not from unplugging modules. They are marked as such
 - **CAN1 terminators** are inside the ECM and the instrument cluster.
 - **CAN2 terminators** are two external resistors: one behind the dash above the BCM, one behind
   the dash cross-member near the right vent.
-- **Both buses reach the OBD connector** (I-20).
+- **Both buses reach the OBD connector** (I-20). **Confirmed for CAN2:** the ESP32 reads CAN2 at the OBD port's CAN2 pins.
   - CAN1 is on terminals 11 (HI) and 3 (LO); CAN2 is on 16 (HI) and 8 (LO).
   - These are the manual's terminal numbers. They are probably counted from the wire side, which
     would put CAN1 on the standard pins 6/14 and CAN2 on the manufacturer pins 1/9.
@@ -130,12 +130,16 @@ The manual's CAN2 modules:
   The head unit now reports a 360 system fault.
 - **It is connected to the THINK+ ECU, not to CAN2.** That matches the manual: the surround-view
   module talks RS-485 to THINK+.
-- **Where the ESP32 taps CAN2 is still to be confirmed.** The earlier notes assumed it was the
-  box's connector.
+- **The ESP32 taps CAN2 at the OBD connector's CAN2 pins** (owner, 2026-12-20), not at the box.
 - **The ACK observation needs a second look.** We saw that a listen-only reader receives nothing
   without the ESP32 ACKing. But NM nodes 0x721, 0x722, 0x724 and 0x728 answer, and any working
   node on the same wires would ACK.
-  - Re-test: in listen-only mode, read CAN2 at the OBD pins with the ESP32 unplugged.
+  - It is the same wire, so the THINK+/KCU/DVD/HMI nodes should ACK. Possible explanations:
+    - That earlier test happened while those modules were asleep, for example ignition OFF
+      with only the gateway awake.
+    - It was an ESP32 configuration problem.
+  - Re-test: switch the ESP32 to listen-only (`A0`) with ignition ON and check that frames
+    still arrive.
 
 ## Level 5: not on CAN
 

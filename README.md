@@ -3,7 +3,7 @@
 CAN bus decoding for the **Luxgen 7 MPV (2009–2014, L91)**, by reverse engineering on a real car.
 
 - **CAN1** is the powertrain/chassis/body bus at 500 kbit/s: ECM, TCM, ABS/ESC, A/C, BCM, stalk module, front control module, cluster, gateway. It was read on the OBD port with a CANable 2.0 (gs_usb → SocketCAN, listen-only).
-- **CAN2** is the infotainment/telematics bus behind the gateway, also 500 kbit/s: THINK+ ECU, KCU, DVD head unit, centre panel (HMI), LDWS+. It was read with an ESP32-S3 (TWAI). The removed Birdview ECU (360 camera, under the driver seat) hangs off the THINK+ ECU, not off CAN2. The original head unit is still installed.
+- **CAN2** is the infotainment/telematics bus behind the gateway, also 500 kbit/s: THINK+ ECU, KCU, DVD head unit, centre panel (HMI), LDWS+. It was read with an ESP32-S3 (TWAI) on the OBD connector's CAN2 pins. The removed Birdview ECU (360 camera, under the driver seat) hangs off the THINK+ ECU, not off CAN2. The original head unit is still installed.
 - Most CAN2 traffic is the gateway forwarding CAN1 data, so CAN1 carries everything CAN2 has and more.
 
 Observed: a listen-only reader on that connector receives nothing, so the ESP32 ACKs. This conflicts with the NM nodes that answer on CAN2 and is being re-checked.
