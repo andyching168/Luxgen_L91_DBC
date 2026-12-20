@@ -337,3 +337,122 @@ were face+feet, recirculation, AUTO on). One change per step:
 Outside temperature: CAN1 0x460 b7 − 40 (68 = 28 °C). On CAN2: front set temperature, vent
 mode, fan speed and intake (0x425 b3-b5). CAN1 only: rear setting, A/C, AUTO, outside
 temperature, blower levels. 0x520 b1 bit 7 toggled on its own while AUTO stayed on (unknown).
+
+## Parking sensors (sonar) — not on CAN (2026-12-20)
+
+**Logs:** no sonar signal on CAN1 or CAN2. Every reverse in `speed`, `steer2` and `gears` was
+checked for bytes or IDs that only appear in R. Only the gear changed. The 0x475 changes in
+`speed` were the knob and UP button.
+One gap: nobody checked that the sensors were beeping during those reverses.
+
+**Service manual** (DI-84 to DI-103, `28-驾驶员信息系统DI/MPV车型共享/05_停车辅助系统.pdf`) confirms
+it is a stand-alone system:
+
+- **Hardware**
+  - Parking-assist module under the driver seat (DI-97 fig. 6), connector L-37 (no front
+    sensors) / L-38 (with front sensors).
+  - 2 front + 2 rear sensors, each on its own signal wire (~6.2-6.3 V).
+  - Two buzzers inside the module: rear 2000 Hz, front 3200 Hz.
+- **Inputs, all hard-wired:**
+  - R gear: the battery-voltage wire from the shift-position switch, pin 3.
+  - P/N from the BCM, pin 8 (5 V when not in P/N).
+  - Vehicle speed: a pulse from the cluster, pin 9.
+  - Front-sonar enable switch, pin 6.
+- **Output to the THINK+ ECU** (the head unit draws the sonar indicator) is a two-wire
+  synchronous serial link:
+  - **CLK** on L-38 pin 2 (L/R wire) → THINK+ A23.
+  - **DATA** on L-38 pin 13 (L/W wire) → THINK+ A10.
+  - GND on pin 16.
+- **States per sensor:** none; 30 cm to max (fast beep, 75 ms); 10-30 cm (continuous).
+  Maximum range is 55-65 cm at the front and 45-55 cm at the rear.
+
+**Levels read from the DI-93 scope traces** (enlarged):
+
+| Signal | Scale | Waveform |
+|---|---|---|
+| CLK | 5 V/div | Bursts of about 19 pulses, period about 1.3 ms, idling high |
+| DATA | 5 V/div | Levels lasting about 50-100 ms |
+| Vehicle speed | 10 V/div | Also 0 to about 10 V |
+
+CLK and DATA both swing about **0 to 10 V** (2 divisions), **not 5 V**. The high level may follow the
+battery voltage (12-14.4 V).
+
+**Probe:**
+
+- **Firmware:** `firmware/esp32_sonar_probe` (ESP32-S3: wire A on GPIO6, wire B on GPIO7; a classic
+  ESP32 env uses GPIO34/35).
+  - Plain inputs, no pulls, never drives the lines.
+  - Logs every edge with a µs timestamp, plus a status line every second.
+  - Images are in `firmware/build_esp32_sonar_probe/<env>/`.
+- **Recorder:** `tools/sonar_record.py --label <name> --tty <port>` writes
+  `temp-output/sonar_<label>.csv`.
+- **Divider, needed on each wire:** wire — 22 kΩ — GPIO, plus 10 kΩ from GPIO to GND.
+  - 10 V gives 3.1 V at the GPIO.
+  - 14.4 V is clamped by the pin's protection diode at about 0.13 mA.
+  - Never connect the wires directly.
+  - 27k/10k would give only 2.7 V from 10 V, too close to the S3 input-high threshold.
+- **Status:** the wires are brought out (GND + two). Which one is CLK is not known; tell them
+  apart from the capture. Measure the high level with a meter before connecting.
+- **Planned test steps:**
+  1. P, as a baseline.
+  2. R with nothing behind the car.
+  3. Box at the rear left, at about 40 cm and then about 20 cm.
+  4. The same at the rear right.
+  5. Front left and front right, in D with the front switch on.
+
+## Door locks: speed lock and auto unlock (2026-12-20, logs + service manual)
+
+**From the logs** (`trace_speed_*`, `trace_steer2_*`):
+
+| CAN1 0x420 | CAN2 0x425 | Behaviour |
+|---|---|---|
+| b1.0 | b1.2 | → 1 at 10.6 km/h (speed) and 10.0 km/h (steer2). → 0 at 541.7 s, 1.8 s after the engine went off. Never changes in the door, light or parked tests. |
+| b2.1 | b2.2 | 1.9 s pulse at 6.6 km/h, then → 1 at 10.4 km/h, first of the three. → 0 at engine off. |
+| b2.0 | b2.0 | → 1 at 10.4 km/h, about 0.05 s after b2.1. → 0 at engine off. |
+
+**Service manual** (CEO, shared with the MPV: `门锁和安全系统BL/06_电动门锁系统.pdf` BL-23..53,
+`30-车身控制系统BCS/03_BCM`):
+
+- **Auto lock:** above 10 km/h the BCM locks all doors (BL-24). It can be switched on or off with
+  the scan tool, and the factory default is off, so it was enabled on this car. Crash unlock comes
+  from the airbag module. The owner says the car also unlocks when the engine is switched off.
+- **CAN's role in the BL-28 diagram:** the only CAN input is the vehicle speed. Every lock and
+  unlock request is a wire into the BCM:
+  - The lock/unlock switch: I-7 A2 lock, A3 unlock. Each line is at battery voltage when
+    released and 0 V when pressed.
+  - The driver-door key-cylinder/lock switch: A10 lock, A1 unlock.
+  - The keyless-entry (remote) module, through its own wires.
+- **Outputs:** the actuators are driven directly through IUB-03 pins 12 (lock) and 13 (unlock).
+- **What the BCM senses:**
+  - The driver-door lock position (A1/A10). The remote key-learning procedure uses the
+    driver's inner lock knob, which confirms this.
+  - The **rear (sliding) door lock actuator status**: I-8 B8 right rear and B9 left rear, 0 V with
+    the door closed and 5 V with it open (BL-32).
+
+**Conclusion:**
+
+- **b2.0 and b2.1 are the rear lock actuator status inputs**, b2.0 left rear (B9) and b2.1
+  right rear (B8). This explains both observations:
+  - In the door test they move with the sliding doors (b2.0 about 40 ms after the left rear door
+    bit; b2.1 before the right rear door bit).
+  - At the 10 km/h lock they flip as the actuators move.
+  - Renamed `RL_/RR_LOCK_ACTUATOR_STATUS` in both DBCs. They used to be `DOOR_RL_COPY` and
+    `UNKNOWN_*`.
+- **b1.0 is a status, not a command.** It is BCM status (driver-door lock position or the BCM's
+  lock state), added as `DOOR_LOCKED` (candidate). It can't be a lock request on CAN, because the
+  manual has none.
+- **Unlocking from an app cannot be done by replaying a CAN frame.** The options are:
+  1. **Wire into the lock/unlock switch lines** (BCM I-7 A3 = unlock, A2 = lock, at the
+     driver's power-window switch D-3 A8/A9). Pulling A3 briefly to ground acts like pressing
+     unlock. Use a relay or an open-collector transistor driven by the ESP32. Needs the door
+     panel off, nothing else.
+  2. **BCM diagnostics** over OBD, if it offers I/O control. It does at least have configuration
+     (auto lock) and a data monitor.
+
+**Still to test when parked** (also tells `DOOR_LOCKED` "lock position" apart from "auto-lock
+flag"):
+
+- The lock and unlock buttons.
+- The remote.
+- The key in the driver's door.
+- Each sliding door opened while locked and while unlocked.

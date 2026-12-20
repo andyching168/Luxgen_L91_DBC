@@ -71,9 +71,10 @@ BO_ 1056 BODY_ECU_STATUS: 8 XXX
  SG_ TURN_LEFT_LAMP : 10|1@0+ (1,0) [0|1] "" XXX
  SG_ DOOR_FL_STATUS : 13|1@0+ (1,0) [0|1] "" XXX
  SG_ DOOR_FR_STATUS : 12|1@0+ (1,0) [0|1] "" XXX
+ SG_ DOOR_LOCKED : 8|1@0+ (1,0) [0|1] "" XXX
  SG_ REAR_FOG_LAMP : 14|1@0+ (1,0) [0|1] "" XXX
- SG_ DOOR_RL_COPY : 16|1@0+ (1,0) [0|1] "" XXX
- SG_ UNKNOWN_420_B2_1 : 17|1@0+ (1,0) [0|1] "" XXX
+ SG_ RL_LOCK_ACTUATOR_STATUS : 16|1@0+ (1,0) [0|1] "" XXX
+ SG_ RR_LOCK_ACTUATOR_STATUS : 17|1@0+ (1,0) [0|1] "" XXX
  SG_ DOOR_RL_STATUS : 18|1@0+ (1,0) [0|1] "" XXX
  SG_ DOOR_RR_STATUS : 19|1@0+ (1,0) [0|1] "" XXX
  SG_ LIGHT_SWITCH_AUTO : 20|1@0+ (1,0) [0|1] "" XXX
@@ -177,10 +178,11 @@ CM_ BO_ 1056 "Doors, indicator lamps, fog, AUTO lights. = CAN2 0x425 (doors) and
 CM_ SG_ 1056 DOOR_FL_STATUS "Old DBC driver door. Same timing as CAN2 0x425 ANY_SIDE_DOOR_OPEN in the tests, so this may be an 'any side door open' summary, not the driver door. byte1 bit3 is a copy. Unverified.";
 CM_ SG_ 1056 DOOR_FR_STATUS "Front passenger door. Verified (= CAN2 0x425 DOOR_FR).";
 CM_ SG_ 1056 DOOR_RL_STATUS "Left rear door. Verified.";
-CM_ SG_ 1056 DOOR_RL_COPY "Left rear door, ~1 s after DOOR_RL_STATUS.";
+CM_ SG_ 1056 RL_LOCK_ACTUATOR_STATUS "Left rear (sliding) door lock actuator status, BCM I-8 B9 (BL-32: 0 V door closed, 5 V door open). Follows DOOR_RL ~40 ms after the door opens, and also went 1 at the 10 km/h auto-lock (back to 0 at auto unlock), so polarity vs lock state is unclear. = CAN2 0x425 RL_LOCK_ACTUATOR_STATUS.";
 CM_ SG_ 1056 DOOR_RR_STATUS "Right rear door. Verified.";
 CM_ SG_ 1056 DOOR_BACK_DOOR_STATUS "Tailgate. Verified.";
-CM_ SG_ 1056 UNKNOWN_420_B2_1 "Pulses around rear-door events. = CAN2 0x425 UNKNOWN_425_B2_2.";
+CM_ SG_ 1056 RR_LOCK_ACTUATOR_STATUS "Right rear (sliding) door lock actuator status, BCM I-8 B8. Pulses/rises before the right rear door bit when it opens; also went 1 at the 10 km/h auto-lock (a 1.9 s pulse at 6.6 km/h first), back to 0 at auto unlock. = CAN2 0x425 RR_LOCK_ACTUATOR_STATUS.";
+CM_ SG_ 1056 DOOR_LOCKED "Candidate door-lock state, 1 = locked. Went 1 at 10.0-10.6 km/h in both drives (BCM auto-lock above 10 km/h, BL-24) and back to 0 about 1.8 s after the engine was turned off (auto unlock). Never changed in the door, light or parked tests. Per the manual the BCM senses the driver-door lock position (key-cylinder/lock switches, BCM I-7 A1/A10), so this may be that switch or the BCM's own lock state. Unverified with the lock button or the remote. = CAN2 0x425 DOOR_LOCKED.";
 CM_ SG_ 1056 TURN_LEFT_LAMP "Left indicator lamp, flashing ~0.35 s on/off. Verified. Hazard = both lamps, no stalk bit.";
 CM_ SG_ 1056 TURN_RIGHT_LAMP "Right indicator lamp, flashing. Verified.";
 CM_ SG_ 1056 FRONT_FOG_BUTTON "Short pulse on each front-fog button press. Verified 2026-12-18.";

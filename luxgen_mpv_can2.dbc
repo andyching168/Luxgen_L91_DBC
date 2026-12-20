@@ -33,8 +33,9 @@ BO_ 1061 DOOR_STATUS: 8 GW
  SG_ TAILGATE : 8|1@1+ (1,0) [0|1] "" AVM
  SG_ ANY_SIDE_DOOR_OPEN : 12|1@1+ (1,0) [0|1] "" AVM
  SG_ DOOR_FR : 14|1@1+ (1,0) [0|1] "" AVM
- SG_ DOOR_RL_COPY : 16|1@1+ (1,0) [0|1] "" AVM
- SG_ UNKNOWN_425_B2_2 : 18|1@1+ (1,0) [0|1] "" AVM
+ SG_ DOOR_LOCKED : 10|1@1+ (1,0) [0|1] "" AVM
+ SG_ RL_LOCK_ACTUATOR_STATUS : 16|1@1+ (1,0) [0|1] "" AVM
+ SG_ RR_LOCK_ACTUATOR_STATUS : 18|1@1+ (1,0) [0|1] "" AVM
  SG_ DOOR_RL : 20|1@1+ (1,0) [0|1] "" AVM
  SG_ DOOR_RR : 22|1@1+ (1,0) [0|1] "" AVM
  SG_ POSITION_LIGHTS : 28|1@1+ (1,0) [0|1] "" AVM
@@ -128,10 +129,11 @@ CM_ SG_ 1061 DOOR_FL "Driver door. Verified one door at a time (2026-12-17 22:34
 CM_ SG_ 1061 ANY_SIDE_DOOR_OPEN "1 while any side door is open (rose for the driver door AND for the right rear door; not for the tailgate). Earlier mistaken for the driver door because the driver door was always open in the sequential tests. Same timing as CAN1 0x420 byte1 bit5/bit3 in those tests, so the old CAN1 DOOR_FL_STATUS may be this summary bit too (unverified).";
 CM_ SG_ 1061 DOOR_FR "Front passenger door. Verified one door at a time (22:33). = CAN1 0x420 DOOR_FR_STATUS (byte1 bit4).";
 CM_ SG_ 1061 DOOR_RL "Left rear door. Verified one door at a time (22:33). = CAN1 0x420 DOOR_RL_STATUS (byte2 bit2).";
-CM_ SG_ 1061 DOOR_RL_COPY "Left rear door, follows DOOR_RL about 1 s later (= CAN1 0x420 byte2 bit0).";
+CM_ SG_ 1061 RL_LOCK_ACTUATOR_STATUS "Left rear (sliding) door lock actuator status, BCM I-8 B9 (BL-32: 0 V door closed, 5 V door open). Follows DOOR_RL ~40 ms after the door opens, and also went 1 at the 10 km/h auto-lock (back to 0 at auto unlock), so polarity vs lock state is unclear. = CAN1 0x420 byte2 bit0.";
 CM_ SG_ 1061 DOOR_RR "Right rear door. Verified one door at a time (22:34). = CAN1 0x420 DOOR_RR_STATUS (byte2 bit3).";
 CM_ SG_ 1061 TAILGATE "Tailgate. Verified alone (single-door capture 22:2x). Does not set ANY_SIDE_DOOR_OPEN. = CAN1 0x420 DOOR_BACK_DOOR_STATUS (byte2 bit6).";
-CM_ SG_ 1061 UNKNOWN_425_B2_2 "= CAN1 0x420 byte2 bit1 (not in old DBC). Goes high ~1 s before the right rear door bit and drops ~1 s after it closes; also pulses with the tailgate.";
+CM_ SG_ 1061 RR_LOCK_ACTUATOR_STATUS "Right rear (sliding) door lock actuator status, BCM I-8 B8. Pulses/rises before the right rear door bit when it opens; also went 1 at the 10 km/h auto-lock (a 1.9 s pulse at 6.6 km/h first), back to 0 at auto unlock. = CAN1 0x420 byte2 bit1.";
+CM_ SG_ 1061 DOOR_LOCKED "Candidate door-lock state, 1 = locked. Went 1 at 10.0-10.6 km/h in both drives (BCM auto-lock above 10 km/h, BL-24) and back to 0 about 1.8 s after the engine was turned off (auto unlock). Never changed in the door, light or parked tests. Per the manual the BCM senses the driver-door lock position (key-cylinder/lock switches, BCM I-7 A1/A10), so this may be that switch or the BCM's own lock state. Unverified with the lock button or the remote. = CAN1 0x420 byte1 bit0.";
 CM_ BO_ 1077 "All zero in every capture so far (all parked). Candidate for vehicle speed / Side View+ data.";
 CM_ SG_ 1125 ENGINE_RPM "Engine speed. x0.125 uses the same scale as CAN1 0x316 bytes 2-3 BE.";
 CM_ SG_ 1125 ODOMETER "Odometer, whole km. = CAN1 0x450 b1-3. 170776 on 2026-12-17, 170793 on 2026-12-18 (+17 km, matching trip A +17.5 / trip B +17.6 on CAN1); went 170793 -> 170794 during the slow drive. Cluster shows 17x,xxx km (owner, 2026-12-19): consistent; exact digits not compared.";
