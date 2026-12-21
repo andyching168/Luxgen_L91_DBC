@@ -450,7 +450,7 @@ battery voltage (12-14.4 V).
 - **b1.0 is a status, not a command.** It is BCM status (driver-door lock position or the BCM's
   lock state), added as `DOOR_LOCKED` (candidate). It can't be a lock request on CAN, because the
   manual has none.
-- **Correction (2026-12-20):** this applies to the lock switch, the key cylinder and the plain remote. On **smart-key (KCU) cars the KCU sends lock/unlock and sliding-door requests to the BCM over CAN** (BL 智能型钥匙, KCU DTC pages). If this car has the smart key, replaying that frame is a possible route; see `architecture.md`, item 1.
+- **Correction (2026-12-20):** this applies to the lock switch, the key cylinder and the plain remote. On **smart-key (KCU) cars the KCU sends lock/unlock and sliding-door requests to the BCM over CAN** (BL 智能型钥匙, KCU DTC pages). **Found and replayed 2026-12-21: CAN2 0x415 / CAN1 0x430, see "Smart-key requests on CAN" below.**
 - **For the wired inputs, unlocking from an app cannot be done by replaying a CAN frame.** The options are:
   1. **Wire into the lock/unlock switch lines** (BCM I-7 A3 = unlock, A2 = lock, at the
      driver's power-window switch D-3 A8/A9). Pulling A3 briefly to ground acts like pressing
@@ -459,13 +459,68 @@ battery voltage (12-14.4 V).
   2. **BCM diagnostics** over OBD, if it offers I/O control. It does at least have configuration
      (auto lock) and a data monitor.
 
-**Still to test when parked** (also tells `DOOR_LOCKED` "lock position" apart from "auto-lock
-flag"):
+**Still to test when parked:**
 
-- The lock and unlock buttons.
-- The remote.
-- The key in the driver's door.
-- Each sliding door opened while locked and while unlocked.
+- The interior lock and unlock buttons, and the key in the driver's door (wired inputs: they
+  should change `DOOR_LOCKED` without any 0x415/0x430 request).
+- Each sliding door opened while locked.
+
+## Smart-key requests on CAN, and replaying them (2026-12-21)
+
+Captures: `trace_locked_idle_*`, `trace_smartkey_*` (key fob and door-handle switch),
+`trace_kreq_KL/KU/KA/KB/close_AB.csv` (ESP32 replay; one file with both buses, `bus` column).
+
+**Lock state, now confirmed.** Car unlocked (door open) → locked:
+
+| | CAN1 0x420 | CAN2 0x425 |
+|---|---|---|
+| Unlocked, a door open | `00 28 10 38` | `01 10 00 07` |
+| Locked | `00 01 13 38` | `00 04 05 07` |
+
+- `DOOR_LOCKED` (0x420 b1.0 = 0x425 b1.2) is the lock state: 1 locked, 0 unlocked.
+- The rear lock actuator bits (0x420 b2.0/b2.1) are 1 while locked **and** while that sliding
+  door is open, 0 only when closed and unlocked. Use `DOOR_LOCKED` for the lock state.
+
+**The requests.** No new ID appeared. The KCU sends them in CAN2 **0x415** (idle all zero,
+every 200 ms), and the gateway copies them into CAN1 **0x430 byte0**:
+
+| Action | CAN2 0x415 | CAN1 0x430 b0 | Held | BCM reaction |
+|---|---|---|---|---|
+| Lock | b1 = `0x10` | `0x10` | ~1 s | `DOOR_LOCKED` → 1 after ~0.25 s, hazards flash once |
+| Unlock | b1 = `0x60` | `0x60` | ~1 s | `DOOR_LOCKED` → 0, hazards flash 3 times |
+| Left rear sliding door | b2 = `0x04` | `0x04` | 0.2–0.4 s | toggles the door; `DOOR_RL` changes ~1.5 s later |
+| Right rear sliding door | b2 = `0x08` | `0x08` | 0.2–0.4 s | toggles the door; `DOOR_RR` changes ~1.5 s later |
+
+- **Sender is the KCU, not the gateway.** On each press 0x415 sends an extra event frame off
+  its 200 ms cycle, and 0x430 follows ~13 ms later (also off-cycle). The CAN2 reader goes
+  through the slower serial link and still sees it first. NM 0x721 goes active ~0.4 s after
+  each key request, so 0x721 is probably the KCU.
+- The same requests appear for the fob buttons, the door-handle request switch, and the
+  **KCU auto re-lock** (15 s after an unlock with no door opened; manual BL-90).
+- Left/right: matched against the door bits. `0x04` → `DOOR_RL`, `0x08` → `DOOR_RR`. The
+  test order was open left, open right, close left, close right; opening takes ~1.5–2 s from
+  the request, closing ~7 s.
+- Repeated requests are byte-identical. **No counter, checksum or rolling code**: the key ID
+  is checked inside the KCU, and only a plain command goes on CAN.
+
+**Replay from the ESP32 works.** Firmware `K` command (`firmware/esp_can_slcan`, build
+`kreq`): `KL`/`KU`/`KA`/`KB` send the exact 0x415 frame every 20 ms for 1 s (lock/unlock) or
+0.3 s (doors). All four worked first time, with 0 transmit errors:
+
+- `KL` at 3.016 s → 0x430 `10` at 3.030 s → `DOOR_LOCKED` = 1 at 3.291 s, one hazard flash.
+- `KU` → `DOOR_LOCKED` = 0 at 3.29 s, three hazard flashes.
+- `KA` / `KB` opened the left / right sliding door; sent again they closed them.
+- The KCU's own idle 0x415 (zeros) sometimes overwrote ours for ~10 ms (0x430 flickers back
+  to 0). The BCM acted on the first request anyway. This is why the frame is repeated.
+
+**What a replay does not do.** The KCU drives the anti-theft horn **by wire** (to the horn
+relay) and owns the alarm (armed state, flashing light on the front A/C panel); it only
+sends the lock request to the BCM over CAN (BL-91). A replay bypasses the KCU, so:
+
+- no horn chirp on lock/unlock (owner confirmed: the car locked without the usual chirp);
+- the alarm is most likely **not armed** after a replayed lock (not checked on the panel);
+- untested: a replayed unlock while the alarm *is* armed, then opening a door. The KCU
+  might treat that as a break-in.
 
 ## Why the steering angle needs about 5 km/h: the service manual explains it (2026-12-20)
 

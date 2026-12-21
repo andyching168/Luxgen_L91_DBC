@@ -75,18 +75,18 @@ Current firmware and Kotlin examples do not provide this feature.
 ```bash
 esptool --chip esp32s3 --before no-reset --after watchdog-reset write-flash \
   0x0 firmware/build_esp_can_slcan/bootloader.bin 0x8000 firmware/build_esp_can_slcan/partitions.bin \
-  0xe000 firmware/build_esp_can_slcan/boot_app0.bin 0x10000 firmware/build_esp_can_slcan/steer_hvac/firmware.bin
+  0xe000 firmware/build_esp_can_slcan/boot_app0.bin 0x10000 firmware/build_esp_can_slcan/kreq/firmware.bin
 ```
 
-Hold BOOT while plugging the ESP32 in to enter download mode.
+Hold BOOT while plugging the ESP32 in to enter download mode. With this firmware already running, opening the port at 1200 baud and dropping DTR also reboots it into download mode (no button needed); after flashing, `esptool ... --after watchdog_reset read_mac` brings it back.
 
 **After flashing, switch the ignition off and on again.** While the ESP32 is in download mode it doesn't ACK, and with no ACKer on CAN2 the gateway stops sending on that bus.
 
-The `steer_hvac/` build is the current source: it adds `steer`, `steer_raw` and `yaw` to the state line and a separate climate line (sent on change or on the `H` command). Verified on the car 2026-12-19: steering `null` before the first move, climate lines on every change. See [android/PROTOCOL.md](android/PROTOCOL.md).
+The `kreq/` build is the current source: on top of `steer_hvac/` (`steer`, `steer_raw`, `yaw`, climate line) it adds `lock` to the state line and the `K` commands that lock, unlock and open/close the rear sliding doors by replaying the smart key's CAN2 0x415 request (verified on the car 2026-12-21). See [android/PROTOCOL.md](android/PROTOCOL.md).
 
 ## Status
 
-Work in progress. Everything above was checked on one car, parked or at parking-lot speeds (≤ 20 km/h). Use at your own risk. The firmware never transmits data frames on CAN2 unless the NM experiment is started by hand with `N7xx`.
+Work in progress. Everything above was checked on one car, parked or at parking-lot speeds (≤ 20 km/h). Use at your own risk. The firmware transmits data frames on CAN2 only when asked: the four fixed smart-key requests (`K` commands: lock, unlock, sliding doors) and the NM experiment (`N7xx`). Anyone with access to the ESP32's USB port can unlock the car, so the app that talks to it must handle authentication.
 
 ## License
 

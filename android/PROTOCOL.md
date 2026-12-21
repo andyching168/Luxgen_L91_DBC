@@ -11,7 +11,7 @@ USB composite device, **VID 0x303A / PID 0x1001**:
 ## Event line
 
 ```json
-{"door":{"fl":0,"fr":1,"rl":0,"rr":0,"tg":0},"gear":"P","gear_raw":0,"brake":1,"rpm":775,"speed":12.5,"odo":170794,
+{"door":{"fl":0,"fr":1,"rl":0,"rr":0,"tg":0},"lock":0,"gear":"P","gear_raw":0,"brake":1,"rpm":775,"speed":12.5,"odo":170794,
  "turn":"L","stalk":{"l":1,"r":0},"blink":{"l":1,"r":0},"light":{"pos":1,"low":1,"high":0},
  "steer":-12.25,"steer_raw":2831,"yaw":-1.5}
 ```
@@ -23,6 +23,7 @@ USB composite device, **VID 0x303A / PID 0x1001**:
 | `door.fr` | front passenger door | same |
 | `door.rl` / `door.rr` | left / right rear door | same |
 | `door.tg` | tailgate | same |
+| `lock` | doors locked (0x425 b1.2 = BCM `DOOR_LOCKED`) | 1 = locked, 0 = unlocked, -1 = not received. Missing in firmware before `kreq` |
 | `gear` | gear lever | `"P"` `"R"` `"N"` `"D"`; `"?"` = not received yet; `"-"` = unknown code (see `gear_raw`) |
 | `gear_raw` | raw code, CAN2 0x405 byte1 low nibble | 0 = P, 7 = R, 4 = N, 5 = D; -1 = not received |
 | `brake` | brake pedal pressed | 1 / 0, -1 = not received |
@@ -45,7 +46,7 @@ lights, wipers (CAN1 only). `light.low` can drive a
 day/night theme.
 
 When it's sent:
-- **immediately** when any door, the gear, the brake, a turn signal or a light changes,
+- **immediately** when any door, the lock state, the gear, the brake, a turn signal or a light changes,
   the speed crosses a whole km/h, `steer` becomes valid/invalid or moves by ≥ 1°
   (while indicating that is ~3 lines/s because `blink` flashes);
 - **every 0x405 frame (10 Hz) while in R** with a valid `steer`, for reversing guidelines;
@@ -88,14 +89,49 @@ Rear set temperature, A/C, AUTO and the outside temperature are **not** on CAN2 
 | `E0` / `E1` | turn the JSON event stream off / on (default on) |
 | `H` | send the climate line now (answered even with `E0`) |
 | `D` | one diagnostics line (`DIAG twai ...`) |
+| `KL` / `KU` | lock / unlock the doors (see *Body requests*) |
+| `KA` / `KB` | left / right rear sliding door: each request toggles open ↔ closed |
+| `K0` | stop a running request and clear a latched transmit fault |
+
+## Body requests (lock, unlock, sliding doors)
+
+The ESP32 replays the smart-key requests the KCU sends on CAN2 0x415 (verified on the car
+2026-12-21: all four work). It answers every `K` request with one line:
+
+```json
+{"kreq":{"cmd":"lock","ok":1}}
+{"kreq":{"cmd":"slide_l","ok":0,"why":"too_soon"}}
+```
+
+| Field | Values |
+|---|---|
+| `cmd` | `"lock"` `"unlock"` `"slide_l"` `"slide_r"` |
+| `ok` | 1 = the frames are being sent; 0 = refused |
+| `why` | only when refused: `"moving"` (speed > 0), `"too_soon"` (< 2 s since the last request), `"busy"` (one still running), `"fault"` (an earlier CAN transmit error; send `K0`), `"can"` (CAN not running or listen-only) |
+
+`ok: 1` only means the request went out. Check the outcome in the event line: `lock` goes
+1/0 about 0.3 s later; a sliding door shows in `door.rl` / `door.rr` after ~1.5 s (opening) or
+~7 s (closing). Each sliding-door request toggles the door, so look at its state first.
+
+What it does **not** do: the KCU's horn chirp and the alarm (armed state) are driven by the
+KCU itself, so a lock from the app locks the doors without the chirp and most likely without
+arming the alarm. Don't unlock from the app while the alarm is armed (untested: opening a
+door then may set the alarm off).
+
+**Security is the app's job.** The ESP32 does whatever the USB host asks (within the limits
+above). Anyone who can send `KU` on this serial port can unlock the car, so gate these
+commands behind the app's own authentication.
 
 Don't send `L`/`O`: that switches the port to the raw SLCAN sniffer stream (used for
 reverse engineering) and stops the JSON events until `C` closes it.
 
 ## Safety
 
-The ESP32 only ACKs on CAN2 (like the original firmware did). It never transmits data
-frames; the NM-emulation experiment is off unless explicitly started with `N7xx`.
+The ESP32 ACKs on CAN2 (like the original firmware did). The only data frames it can send
+are the four fixed 0x415 body requests above, and only on a `K` command: refused while
+moving, at most one every 2 s, single-shot frames, stopped and latched on any transmit error.
+The general SLCAN transmit commands stay refused. The NM-emulation experiment is off unless
+explicitly started with `N7xx`.
 
 ## Planned dynamic reversing guidelines
 

@@ -92,7 +92,7 @@ copy of CAN1 data, so CAN1 is a superset:
 | CAN2 | Built from CAN1 |
 |---|---|
 | 0x405 | Speed and steering angle and yaw (ABS/ESC 0x360/0x380), gear (TCM 0x340), brake (0x360), indicator lamps (BCM 0x420), turn stalk (COLUMN SW 0x410) |
-| 0x415 | Mirrors bits of 0x410 / 0x430 |
+| 0x415 | **Not a gateway message:** the KCU sends it, and the gateway copies it the other way, into CAN1 0x430 byte0 (smart-key requests, 2026-12-21) |
 | 0x425 | Doors, door-lock state, rear lock actuator status (BCM 0x420); lamps (0x440); front set temperature, mode, fan, intake (A/C) |
 | 0x465 | Engine rpm (ECM 0x316), odometer (cluster 0x450) |
 | 0x435, 0x495 | Constant so far |
@@ -118,9 +118,10 @@ The manual's CAN2 modules:
 
 | CAN2 ID | Sender | Notes |
 |---|---|---|
+| 0x415 | **KCU** (confirmed 2026-12-21) | Smart-key lock/unlock and sliding-door requests; the gateway copies them to CAN1 0x430 |
 | 0x475 | **HMI** (inferred) | Centre-console button panel and steering-wheel buttons |
 | 0x720 | Gateway (probably) | NM master; bitmap 0x17/0x01 = nodes 0, 1, 2, 4, 8 |
-| 0x721, 0x722 | ? | Present in ACC: two of THINK+ / KCU / DVD / HMI |
+| 0x721, 0x722 | 0x721 probably **KCU** (goes active ~0.4 s after each key request); 0x722 ? | Present in OFF/ACC: two of THINK+ / KCU / DVD / HMI |
 | 0x724, 0x728 | ? | Join at ignition ON (with 0x475), so the HMI is likely one of them |
 | 0x723 | missing | Unknown (not the Birdview ECU, which is not on CAN2) |
 
@@ -146,7 +147,7 @@ The manual's CAN2 modules:
 | System | How it talks | What it means for us |
 |---|---|---|
 | Parking sensors | Module under the driver seat, two-wire CLK/DATA (0–10 V) to THINK+ | Needs the edge probe (`firmware/esp32_sonar_probe`), see `can2_vs_can1.md` |
-| Lock/unlock requests | Lock switch, key cylinder and the plain remote module are wired into the BCM; the BCM drives the actuators directly | No CAN command for these. **But on smart-key cars the KCU sends lock/unlock (and sliding-door) requests to the BCM over CAN**, see below. Lock *state* is in BCM 0x420 |
+| Lock/unlock requests | Lock switch, key cylinder and the plain remote module are wired into the BCM; the BCM drives the actuators directly | No CAN command for these. **But the smart key's requests (KCU) do go over CAN: CAN2 0x415 → CAN1 0x430, found and replayed 2026-12-21**, see below. Lock *state* is `DOOR_LOCKED` in BCM 0x420 |
 | Power sliding doors | PSDM left/right on K-line; lock actuator status wired into the BCM | We see the sliding doors only through the BCM bits |
 | AFS headlamps, immobiliser, airbag | K-line diagnostics only | Crash unlock: airbag → BCM, then BCM → THINK+ over CAN (not observed) |
 | Surround view, Night Vision+ | RS-485 to THINK+ | Not visible on CAN |
@@ -158,7 +159,7 @@ ordered by usefulness. "Seen" means bits we have but haven't identified yet.
 
 | # | Signal (manual) | From → to | Bus | Status / how to test |
 |---|---|---|---|---|
-| 1 | **Smart-key lock / unlock requests** (this car is push-start with a smart key, owner 2026-12-20, so the KCU is fitted) (KCU checks the key ID, then sends lock or unlock to the BCM over CAN). Also **sliding-door open/close requests** KCU → BCM → PSDM | KCU → BCM | CAN2 → gateway → CAN1 | **Not captured.** On smart-key (push-start) cars this is a real CAN *command*, unlike the hard-wired lock switch and the plain remote. Test: record both buses, then press the smart key's lock, unlock and sliding-door buttons, and use the door-handle request switch. If found, it is the CAN route to app unlocking. |
+| 1 | **Smart-key lock / unlock requests** (this car is push-start with a smart key, owner 2026-12-20, so the KCU is fitted) (KCU checks the key ID, then sends lock or unlock to the BCM over CAN). Also **sliding-door open/close requests** KCU → BCM → PSDM | KCU → BCM | CAN2 → gateway → CAN1 | **Found and replayed (2026-12-21).** CAN2 0x415 b1 `0x10` lock / `0x60` unlock, b2 `0x04` left / `0x08` right sliding door → CAN1 0x430 b0. No counter or checksum; the ESP32 `K` command locked, unlocked and opened/closed both sliding doors. The KCU's horn chirp and alarm are wired/internal and not triggered by a replay. Details in `can2_vs_can1.md`. |
 | 2 | Cluster warning lamps sent over CAN: ABS, ESC, slip (ESC/TCS active, flashing), brake system, low fuel (< about 15 L), SERV (TCM fault), CRUISE, snow mode | ABS/ESC, ECM, TCM → cluster | CAN1 | Not found. Most stay off in normal driving. Bulb check at ignition ON lights all of them for a moment, so diff the first seconds after ON. Snow mode: press its switch. Slip: wheelspin on a loose surface. |
 | 3 | Cruise control state (CRUISE lamp; set speed?) | ECM → cluster | CAN1 | Not captured. Needs a drive with cruise on (above about 40 km/h). |
 | 4 | Lateral acceleration (ESC's yaw/lateral-g sensor) | ESC | CAN1 | Candidate **0x380 b6**: correlation +0.68 with yaw × speed in both drives, but it only moved 194–196 because the parking-lot lateral g was under 0.7 m/s². Needs faster cornering. |
@@ -168,7 +169,7 @@ ordered by usefulness. "Seen" means bits we have but haven't identified yet.
 | 8 | TCM P/N state used by the BCM (it feeds the parking-sensor module and the sliding doors) | TCM → BCM | CAN1 | Covered by the gear lever in 0x340. |
 | 9 | Brake switch to the KCU (push start) | → KCU | CAN2 | Probably the same as 0x405 BRAKE_PRESSED. |
 | 10 | Crash signal (airbag → BCM, then BCM → THINK+ for the emergency call and crash unlock) | BCM → THINK+ | CAN1 → CAN2 | Cannot be tested. |
-| 11 | Head-unit side of CAN2: THINK+, DVD, HMI, LDWS+ messages | CAN2 modules | CAN2 | Only 0x475 (HMI) is known. 0x435 and 0x495 are constant, and 0x415 only partly decoded. Test: use the head-unit menus, media and navigation while recording CAN2. |
+| 11 | Head-unit side of CAN2: THINK+, DVD, HMI, LDWS+ messages | CAN2 modules | CAN2 | Only 0x475 (HMI) is known. 0x435 and 0x495 are constant, and 0x415 is now known to be the KCU's request message. Test: use the head-unit menus, media and navigation while recording CAN2. |
 
 **Not on CAN** (hard-wired into the cluster, per its terminal table): the MIL (engine/transmission
 lamp), SRS, charging and AFS warning lamps. The coolant, fuel and tachometer values reach the

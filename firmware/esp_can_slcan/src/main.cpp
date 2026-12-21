@@ -18,7 +18,8 @@
 //     re-checked (other CAN2 nodes answer NM).
 //     'A0' switches to listen-only, 'A1' back to ACK mode.
 //   * The general SLCAN transmit commands 't' 'T' 'r' 'R' are ALWAYS refused.
-//   * The ONLY thing that can ever be transmitted is the NM heartbeat emulation
+//   * Besides the smart-key body requests ('K', see below), the ONLY thing that can
+//     ever be transmitted is the NM heartbeat emulation
 //     ('N7xx', see below): one fixed ID in 0x721..0x72F, fixed payload, only right
 //     after the NM master 0x720, max ~1/s, OFF at boot, auto-off if the host stops
 //     refreshing it for 3 s or on any TX error.
@@ -63,6 +64,30 @@ static uint32_t nmAttempts = 0, nmOk = 0, nmFailed = 0, nmArbLost = 0, nmBusErr 
 static uint32_t nmLastEcc = 0;          // raw ECC register at the last bus error
 static bool nmFault = false;            // LATCHED on any TX failure: only 'N0' clears it
 static char nmStopReason[24] = "off";
+
+// --------------------------------------------------------------------------
+// Smart-key body requests ('K' command, non-standard). Replays exactly what the KCU
+// was seen sending on CAN2 0x415 (2026-12-21 capture trace_smartkey_*): the gateway
+// copies it to CAN1 0x430 byte0 within ~13 ms and the BCM acts on it.
+//   'KL' lock         0x415 = 00 10 00 00 00 00 00 00   (KCU held it ~1 s)
+//   'KU' unlock       0x415 = 00 60 00 00 00 00 00 00   (~1 s)
+//   'KA' left  rear sliding door toggle  00 00 04 00 ..  (~0.2-0.4 s)
+//   'KB' right rear sliding door toggle  00 00 08 00 ..
+//   'K0' abort a running request.
+// Safety: only this ID and these four payloads; ACK mode only; refused while the car
+// is moving (0x405 speed > 0); one request at a time, >= 2 s apart; single-shot frames;
+// stops (and latches 'kFault', cleared by 'K0') on any TX error.
+// The frame is repeated every 20 ms for the hold time so the KCU's own idle 0x415
+// (every 200 ms) is overwritten within 20 ms.
+// --------------------------------------------------------------------------
+#define KREQ_ID        0x415
+#define KREQ_PERIOD_MS 20
+static uint8_t kData[8];
+static uint32_t kUntil = 0, kNext = 0, kLastStart = 0;
+static bool kActive = false, kFault = false;
+static uint32_t kSent = 0, kTxFail = 0;
+static char kLast = '-';
+static int16_t speedRaw = -1;          // 0x405 vehicle speed x0.125 km/h, -1 = unknown/ACC
 
 static void nmStop(const char *why) {
   nmId = 0;
@@ -117,7 +142,52 @@ static void nmPollAlerts() {
   if (a & (TWAI_ALERT_TX_FAILED | TWAI_ALERT_ERR_PASS | TWAI_ALERT_BUS_OFF)) {
     nmFailed++;
     if (nmId) { nmFault = true; nmStop("tx-failed"); }
+    if (kActive) { kActive = false; kFault = true; kTxFail++; }
   }
+}
+
+static void kTick() {                   // called from loop()
+  if (!kActive) return;
+  uint32_t now = millis();
+  if (!ackMode || !canOk || (int32_t)(now - kUntil) >= 0) { kActive = false; return; }
+  if ((int32_t)(now - kNext) < 0) return;
+  kNext = now + KREQ_PERIOD_MS;
+  twai_message_t m = {};
+  m.identifier = KREQ_ID; m.data_length_code = 8;
+  m.ss = 1;                             // single shot: never auto-retransmit
+  memcpy(m.data, kData, 8);
+  if (twai_transmit(&m, 0) == ESP_OK) kSent++;   // busy buffer: just try again next tick
+}
+
+// Starts a request. Returns nullptr when started, else the reason it was refused.
+static const char *kStart(char what) {
+  uint16_t holdMs;
+  uint8_t d[8] = {0};
+  switch (what) {
+    case 'L': d[1] = 0x10; holdMs = 1000; break;
+    case 'U': d[1] = 0x60; holdMs = 1000; break;
+    case 'A': d[2] = 0x04; holdMs = 300;  break;
+    case 'B': d[2] = 0x08; holdMs = 300;  break;
+    default: return "unknown";
+  }
+  uint32_t now = millis();
+  if (kFault) return "fault";                           // latched: needs 'K0'
+  if (!ackMode || !canOk) return "can";
+  if (kActive) return "busy";
+  if (speedRaw > 0) return "moving";                    // never while driving
+  if (kLastStart && now - kLastStart < 2000) return "too_soon";
+  memcpy(kData, d, 8);
+  kLastStart = now; kLast = what;
+  kUntil = now + holdMs; kNext = now; kActive = true;
+  return nullptr;
+}
+
+static const char *kName(char what) {
+  switch (what) {
+    case 'L': return "lock"; case 'U': return "unlock";
+    case 'A': return "slide_l"; case 'B': return "slide_r";
+  }
+  return "?";
 }
 
 // Debug text only when neither SLCAN nor the JSON event stream owns the serial port.
@@ -218,6 +288,16 @@ static uint8_t cmdLen = 0;
 static void ok()  { Serial.write('\r'); }
 static void err() { Serial.write('\a'); }
 
+// JSON answer to a 'K' request for the head-unit app (not while SLCAN owns the port):
+//   {"kreq":{"cmd":"lock","ok":1}}   or   {"kreq":{"cmd":"lock","ok":0,"why":"moving"}}
+static void kResult(char what, const char *why) {
+  if (slcanOpen || !Serial) return;
+  char line[96];
+  int n = why ? snprintf(line, sizeof(line), "\n{\"kreq\":{\"cmd\":\"%s\",\"ok\":0,\"why\":\"%s\"}}\n", kName(what), why)
+              : snprintf(line, sizeof(line), "\n{\"kreq\":{\"cmd\":\"%s\",\"ok\":1}}\n", kName(what));
+  if (n > 0 && Serial.availableForWrite() > 0) Serial.write((const uint8_t *)line, n);
+}
+
 static void handleCommand(const char *c, uint8_t n) {
   if (n == 0) { ok(); return; }
   switch (c[0]) {
@@ -277,21 +357,32 @@ static void handleCommand(const char *c, uint8_t n) {
       ok(); return;
     }
     case 'D': {                       // diagnostics (non-standard)
-      twai_status_info_t s; char out[300];
+      twai_status_info_t s; char out[400];
       if (canOk && twai_get_status_info(&s) == ESP_OK)
         snprintf(out, sizeof(out), "DIAG twai state=%d rx_q=%u rx_missed=%u rx_overrun=%u "
                  "rx_err=%u tx_err=%u bus_err=%u rate=S%c ack=%d | nm=%03X %s fault=%d "
-                 "attempts=%u ok=%u failed=%u arblost=%u buserr=%u ecc=%02X\r", (int)s.state,
+                 "attempts=%u ok=%u failed=%u arblost=%u buserr=%u ecc=%02X | k=%c active=%d fault=%d "
+                 "sent=%u txfail=%u\r", (int)s.state,
                  (unsigned)s.msgs_to_rx, (unsigned)s.rx_missed_count, (unsigned)s.rx_overrun_count,
                  (unsigned)s.rx_error_counter, (unsigned)s.tx_error_counter,
                  (unsigned)s.bus_error_count, rateCode, ackMode, nmId, nmStopReason, nmFault,
                  (unsigned)nmAttempts, (unsigned)nmOk, (unsigned)nmFailed, (unsigned)nmArbLost,
-                 (unsigned)nmBusErr, (unsigned)(nmLastEcc & 0xFF));
+                 (unsigned)nmBusErr, (unsigned)(nmLastEcc & 0xFF), kLast, kActive, kFault,
+                 (unsigned)kSent, (unsigned)kTxFail);
       else
         snprintf(out, sizeof(out), "DIAG twai not running (canOk=%d)\r", canOk);
       Serial.print(out);
       return;
     }
+    case 'K':                         // smart-key body request (non-standard, see top)
+      if (n != 2) { err(); return; }
+      if (c[1] == '0') { kActive = false; kFault = false; ok(); return; }
+      {
+        const char *why = kStart(c[1]);
+        why ? err() : ok();
+        kResult(c[1], why);
+      }
+      return;
     case 'Z': case 'X': case 'W': case 'M': case 'm': case 's':
       ok(); return;
     case 't': case 'T': case 'r': case 'R':
@@ -332,15 +423,15 @@ static void emitFrame(const twai_message_t &m) {
 //
 // ON by default (turn off with 'E0', on with 'E1'); suppressed while an SLCAN
 // channel is open so the two never mix on the serial port. One line per event:
-//   {"door":{"fl":0,"fr":1,"rl":0,"rr":0,"tg":0},"gear":"P","gear_raw":0,"brake":1,"rpm":775,"speed":12.5,"odo":170794,
+//   {"door":{"fl":0,"fr":1,"rl":0,"rr":0,"tg":0},"lock":0,"gear":"P","gear_raw":0,"brake":1,"rpm":775,"speed":12.5,"odo":170794,
 //    "turn":"L","stalk":{"l":1,"r":0},"blink":{"l":1,"r":0},"light":{"pos":1,"low":1,"high":0},
 //    "steer":-12.25,"steer_raw":2831,"yaw":-1.5}
-// sent immediately when a door, the gear, the brake, a turn signal or a light changes,
+// sent immediately when a door, the lock state, the gear, the brake, a turn signal or a light changes,
 // when the steering angle moves >= 1 deg (every 0x405 frame = 10 Hz while in R), and every 1 s as a
 // heartbeat. Sources (all confirmed against CAN1 with simultaneous captures,
 // notes/can2_vs_can1.md):
 //   0x425: driver b0.0 (b1.4 = "any side door", NOT driver), front passenger b1.6, left rear b2.4, right rear b2.6,
-//          tailgate b1.0   (1 = open)
+//          tailgate b1.0   (1 = open); b1.2 = doors locked ("lock", confirmed 2026-12-21)
 //   0x405 b1 low nibble: gear code 0 = P, 7 = R, 4 = N, 5 = D   (= CAN1 0x340 b1 & 0x0F)
 //   0x405 b0 + b1 high nibble: vehicle speed, 12 bit x 0.125 km/h (= CAN1 0x370 wheel speeds / 128).
 //          Positive in reverse too. The cluster shows ~3-5 % more (normal speedo over-read).
@@ -369,10 +460,10 @@ static void emitFrame(const twai_message_t &m) {
 // Never blocks: a line may be dropped/cut if the host isn't reading.
 // --------------------------------------------------------------------------
 static int8_t doorFl = -1, doorFr = -1, doorRl = -1, doorRr = -1, doorTg = -1;
+static int8_t locked = -1;                    // 0x425 b1.2 DOOR_LOCKED (= CAN1 0x420 b1.0)
 static int16_t gearRaw = -1;
 static int8_t brake = -1;
 static int32_t rpm = -1;
-static int16_t speedRaw = -1;                  // x0.125 km/h
 static int32_t odoKm = -1;                     // 0x465 b5-7 BE24, km
 static int8_t stalkL = -1, stalkR = -1, lampL = -1, lampR = -1;
 static int8_t lightPos = -1, lightLow = -1, lightHigh = -1;
@@ -423,12 +514,12 @@ static void sendState() {
   steerSentRaw = steerRaw;
   char line[384];
   int n = snprintf(line, sizeof(line),
-      "{\"door\":{\"fl\":%d,\"fr\":%d,\"rl\":%d,\"rr\":%d,\"tg\":%d},"
+      "{\"door\":{\"fl\":%d,\"fr\":%d,\"rl\":%d,\"rr\":%d,\"tg\":%d},\"lock\":%d,"
       "\"gear\":\"%s\",\"gear_raw\":%d,\"brake\":%d,\"rpm\":%ld,\"speed\":%s,\"odo\":%ld,"
       "\"turn\":\"%s\",\"stalk\":{\"l\":%d,\"r\":%d},\"blink\":{\"l\":%d,\"r\":%d},"
       "\"light\":{\"pos\":%d,\"low\":%d,\"high\":%d},"
       "\"steer\":%s,\"steer_raw\":%d,\"yaw\":%s}\n",
-      doorFl, doorFr, doorRl, doorRr, doorTg, gearName(gearRaw), gearRaw, brake, (long)rpm, spd, (long)odoKm,
+      doorFl, doorFr, doorRl, doorRr, doorTg, locked, gearName(gearRaw), gearRaw, brake, (long)rpm, spd, (long)odoKm,
       lastTurn, stalkL, stalkR, lampL, lampR, lightPos, lightLow, lightHigh, st, steerRaw, yw);
   // TinyUSB's CDC TX FIFO is only 64 bytes (< one line), so don't wait for room for
   // the whole line: with a 0 ms TX timeout (setup) write() never blocks; if the host
@@ -464,9 +555,10 @@ static void trackState(const twai_message_t &m) {
     int8_t fl = bitOf(d, 0, 0), fr = bitOf(d, 1, 6), rl = bitOf(d, 2, 4),
            rr = bitOf(d, 2, 6), tg = bitOf(d, 1, 0);
     int8_t pos = bitOf(d, 3, 4), low = bitOf(d, 3, 6), high = bitOf(d, 6, 6);
-    bool changed = fl != doorFl || fr != doorFr || rl != doorRl || rr != doorRr || tg != doorTg ||
+    int8_t lk = bitOf(d, 1, 2);
+    bool changed = lk != locked || fl != doorFl || fr != doorFr || rl != doorRl || rr != doorRr || tg != doorTg ||
                    pos != lightPos || low != lightLow || high != lightHigh;
-    doorFl = fl; doorFr = fr; doorRl = rl; doorRr = rr; doorTg = tg;
+    doorFl = fl; doorFr = fr; doorRl = rl; doorRr = rr; doorTg = tg; locked = lk;
     lightPos = pos; lightLow = low; lightHigh = high;
     if (changed) sendState();
     int8_t mode = -1, fan = -1, intake = -1; int16_t temp = -1;
@@ -522,6 +614,7 @@ void loop() {
   if (nmId && millis() - nmRefreshedAt > NM_REFRESH_MS) nmStop("watchdog");
   nmPollAlerts();
   nmTick();
+  kTick();
   twai_message_t m;
   // Drain everything queued, then yield briefly.
   while (twai_receive(&m, 0) == ESP_OK) {

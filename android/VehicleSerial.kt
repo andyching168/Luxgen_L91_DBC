@@ -33,6 +33,7 @@ data class ClimateState(
 
 data class VehicleState(
     val doorFl: Int, val doorFr: Int, val doorRl: Int, val doorRr: Int, val tailgate: Int,
+    val locked: Int,       // 1 locked, 0 unlocked, -1 unknown (older firmware or not received)
     val gear: String,      // "P" "R" "N" "D", "?" = not received, "-" = unmapped code
     val gearRaw: Int,
     val brake: Int,        // 1 pressed, 0 released, -1 unknown
@@ -51,10 +52,20 @@ data class VehicleState(
     val inReverse get() = gear == "R"
 }
 
+/** Smart-key body requests the ESP32 can replay on CAN2 0x415 (see PROTOCOL.md). */
+enum class BodyRequest(val cmd: String, val wire: String) {
+    LOCK("KL", "lock"), UNLOCK("KU", "unlock"),
+    SLIDE_LEFT("KA", "slide_l"), SLIDE_RIGHT("KB", "slide_r"),   // each press toggles open/close
+}
+
+/** Answer to a [BodyRequest]: ok = sent to the car; why = "moving" "too_soon" "busy" "fault" "can". */
+data class BodyResult(val request: BodyRequest?, val ok: Boolean, val why: String?)
+
 class VehicleSerial(
     private val context: Context,
     private val onState: (VehicleState) -> Unit,
     private val onClimate: (ClimateState) -> Unit = {},
+    private val onBodyResult: (BodyResult) -> Unit = {},
     private val onError: (Exception) -> Unit = {},
 ) : SerialInputOutputManager.Listener {
 
@@ -79,6 +90,19 @@ class VehicleSerial(
         runCatching { p.write("H\r".toByteArray(), 200) }   // ask for the climate line once
         return true
     }
+
+    /**
+     * Ask the ESP32 to lock, unlock or toggle a sliding door. The answer arrives in
+     * onBodyResult; the actual result shows up in VehicleState (locked / doorRl / doorRr).
+     * The ESP32 refuses while the car is moving and allows one request every 2 s.
+     * Gate this behind your own app-level authentication: the ESP32 trusts the USB host.
+     */
+    fun send(request: BodyRequest): Boolean =
+        runCatching { port?.write("${request.cmd}\r".toByteArray(), 200) != null }.getOrDefault(false)
+
+    /** Clear a latched transmit fault (after a CAN error the ESP32 refuses until this). */
+    fun clearBodyFault(): Boolean =
+        runCatching { port?.write("K0\r".toByteArray(), 200) != null }.getOrDefault(false)
 
     fun stop() {
         io?.stop(); io = null
@@ -108,10 +132,19 @@ class VehicleSerial(
             ))
             return@runCatching
         }
+        j.optJSONObject("kreq")?.let { k ->
+            val cmd = k.optString("cmd")
+            onBodyResult(BodyResult(
+                BodyRequest.values().firstOrNull { it.wire == cmd },
+                k.optInt("ok", 0) == 1,
+                if (k.has("why")) k.optString("why") else null,
+            ))
+            return@runCatching
+        }
         val d = j.getJSONObject("door")
         onState(VehicleState(
             d.optInt("fl", -1), d.optInt("fr", -1), d.optInt("rl", -1), d.optInt("rr", -1),
-            d.optInt("tg", -1), j.optString("gear", "?"), j.optInt("gear_raw", -1),
+            d.optInt("tg", -1), j.optInt("lock", -1), j.optString("gear", "?"), j.optInt("gear_raw", -1),
             j.optInt("brake", -1), j.optInt("rpm", -1), j.optDouble("speed", -1.0),
             j.optLong("odo", -1L),
             j.optString("turn", ""),

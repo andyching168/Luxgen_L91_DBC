@@ -80,8 +80,9 @@ BO_ 1056 BODY_ECU_STATUS: 8 BCM
  SG_ LIGHT_SWITCH_AUTO : 20|1@0+ (1,0) [0|1] "" XXX
  SG_ DOOR_BACK_DOOR_STATUS : 22|1@0+ (1,0) [0|1] "" XXX
 
-BO_ 1072 STATUS_430: 8 Vector__XXX
+BO_ 1072 STATUS_430: 8 GW
  SG_ UNKNOWN_430_B1_6 : 14|1@0+ (1,0) [0|1] "" XXX
+ SG_ KEY_BODY_REQUEST : 7|8@0+ (1,0) [0|255] "" BCM
 
 BO_ 1088 LIGHT_STATUS: 8 FECU
  SG_ FRONT_FOG_LAMP : 0|1@0+ (1,0) [0|1] "" XXX
@@ -187,17 +188,19 @@ CM_ BO_ 1056 "Doors, indicator lamps, fog, AUTO lights. = CAN2 0x425 (doors) and
 CM_ SG_ 1056 DOOR_FL_STATUS "Old DBC driver door. Same timing as CAN2 0x425 ANY_SIDE_DOOR_OPEN in the tests, so this may be an 'any side door open' summary, not the driver door. byte1 bit3 is a copy. Unverified.";
 CM_ SG_ 1056 DOOR_FR_STATUS "Front passenger door. Verified (= CAN2 0x425 DOOR_FR).";
 CM_ SG_ 1056 DOOR_RL_STATUS "Left rear door. Verified.";
-CM_ SG_ 1056 RL_LOCK_ACTUATOR_STATUS "Left rear (sliding) door lock actuator status, BCM I-8 B9 (BL-32: 0 V door closed, 5 V door open). Follows DOOR_RL ~40 ms after the door opens, and also went 1 at the 10 km/h auto-lock (back to 0 at auto unlock), so polarity vs lock state is unclear. = CAN2 0x425 RL_LOCK_ACTUATOR_STATUS.";
+CM_ SG_ 1056 RL_LOCK_ACTUATOR_STATUS "Left rear (sliding) door lock actuator status, BCM I-8 B9 (BL-32). 1 while the doors are locked and also 1 while that sliding door is open; 0 only when closed and unlocked (2026-12-21). Not a clean lock state: use DOOR_LOCKED. = CAN2 0x425 RL_LOCK_ACTUATOR_STATUS.";
 CM_ SG_ 1056 DOOR_RR_STATUS "Right rear door. Verified.";
 CM_ SG_ 1056 DOOR_BACK_DOOR_STATUS "Tailgate. Verified.";
-CM_ SG_ 1056 RR_LOCK_ACTUATOR_STATUS "Right rear (sliding) door lock actuator status, BCM I-8 B8. Pulses/rises before the right rear door bit when it opens; also went 1 at the 10 km/h auto-lock (a 1.9 s pulse at 6.6 km/h first), back to 0 at auto unlock. = CAN2 0x425 RR_LOCK_ACTUATOR_STATUS.";
-CM_ SG_ 1056 DOOR_LOCKED "Candidate door-lock state, 1 = locked. Went 1 at 10.0-10.6 km/h in both drives (BCM auto-lock above 10 km/h, BL-24) and back to 0 about 1.8 s after the engine was turned off (auto unlock). Never changed in the door, light or parked tests. Per the manual the BCM senses the driver-door lock position (key-cylinder/lock switches, BCM I-7 A1/A10), so this may be that switch or the BCM's own lock state. Unverified with the lock button or the remote. = CAN2 0x425 DOOR_LOCKED.";
+CM_ SG_ 1056 RR_LOCK_ACTUATOR_STATUS "Right rear (sliding) door lock actuator status, BCM I-8 B8 (BL-32). 1 while the doors are locked and also 1 while that sliding door is open; 0 only when closed and unlocked (2026-12-21). Not a clean lock state: use DOOR_LOCKED. = CAN2 0x425 RR_LOCK_ACTUATOR_STATUS.";
+CM_ SG_ 1056 DOOR_LOCKED "Door-lock state, 1 = locked. Verified 2026-12-21 (parked): 1 after the smart-key lock, the door-handle lock, the KCU auto re-lock and the replayed 0x415 lock request; 0 after unlock. Also 1 at the 10 km/h auto-lock (BL-24) and 0 about 1.8 s after engine off (auto unlock). = CAN2 0x425 DOOR_LOCKED.";
 CM_ SG_ 1056 TURN_LEFT_LAMP "Left indicator lamp, flashing ~0.35 s on/off. Verified. Hazard = both lamps, no stalk bit.";
 CM_ SG_ 1056 TURN_RIGHT_LAMP "Right indicator lamp, flashing. Verified.";
 CM_ SG_ 1056 FRONT_FOG_BUTTON "Short pulse on each front-fog button press. Verified 2026-12-18.";
 CM_ SG_ 1056 REAR_FOG_LAMP "Rear fog on. Verified 2026-12-18. Not on CAN2.";
 CM_ SG_ 1056 LIGHT_SWITCH_AUTO "Light switch in AUTO. Verified 2026-12-18.";
+CM_ BO_ 1072 "Gateway copy of CAN2 0x415 (KCU smart-key requests), sent ~13 ms after each 0x415 change, plus every 200 ms.";
 CM_ SG_ 1072 UNKNOWN_430_B1_6 "= CAN2 0x415 UNKNOWN_415_B2_1. Set when the driver door closed. Unknown.";
+CM_ SG_ 1072 KEY_BODY_REQUEST "Smart-key request from the KCU, forwarded by the gateway to the BCM: 0x10 lock, 0x60 unlock, 0x04 left rear sliding door, 0x08 right rear sliding door (each toggles open/closed), 0 idle. Verified 2026-12-21 with the key, the door-handle switch and an ESP32 replay on CAN2. = CAN2 0x415 LOCK_REQUEST (byte1) / SLIDE_DOOR_REQUEST (byte2).";
 CM_ BO_ 1088 "Exterior lamp state (what is actually on, including AUTO). Verified step by step 2026-12-18. = CAN2 0x425 lights, except fog.";
 CM_ SG_ 1088 FRONT_FOG_LAMP "Front fog on (green cluster icon on video). Not on CAN2.";
 CM_ SG_ 1088 POSITION_LIGHTS "= CAN2 0x425 POSITION_LIGHTS.";
@@ -225,6 +228,8 @@ CM_ SG_ 1312 HVAC_INTAKE_520 "Intake: 0x12 recirculation, 0x2D / 0x24 fresh air 
 CM_ SG_ 1312 UNKNOWN_520_B5 "24 with the rear fan at 1, 0 after setting the rear fan to 2. Unknown.";
 CM_ SG_ 1312 HVAC_REAR_BLOWER "Rear blower level: 2 at rear fan 1, 4 at rear fan 2. Not on CAN2.";
 VAL_ 832 GEAR_LEVER 0 "P" 4 "N" 5 "D" 7 "R" ;
+VAL_ 1072 KEY_BODY_REQUEST 0 "none" 4 "slide left rear" 8 "slide right rear" 16 "lock" 96 "unlock" ;
+VAL_ 1056 DOOR_LOCKED 0 "unlocked" 1 "locked" ;
 VAL_ 832 TRANS_GEAR 0 "P/N" 7 "R" ;
 VAL_ 1104 SEATBELT_DRIVER_UNBUCKLED 0 "buckled" 1 "unbuckled" ;
 VAL_ 1104 PARKING_BRAKE 0 "released" 1 "applied" ;
