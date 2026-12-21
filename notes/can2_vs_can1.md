@@ -549,6 +549,15 @@ the centre-console armed LED directly (wired), not over CAN** (owner, 2026-12-21
 as the horn. An app cannot read "armed?" from CAN; the safe rule stays "only unlock a session
 the app itself locked with `KL`".
 
+**Tailgate: status is on CAN, the release is not — checked 2026-12-21, `trace_tailgate_*`.**
+The tailgate is a manual lift-up hatch: press a button to release the latch, then lift it by
+hand. Pressing the button and opening/closing it moved the open/closed status bits
+(CAN1 0x420 b2.6 `DOOR_BACK_DOOR_STATUS` = CAN2 0x425 b1.0 `TAILGATE`; `RR_LOCK_ACTUATOR_STATUS`
+also twitched), but **no request frame appeared on 0x415 or 0x430 the whole time**. So the
+tailgate release button is wired to the BCM (like the interior lock switch), not a KCU CAN
+request like the sliding doors. There is no replayable CAN command to unlock the tailgate;
+only its open/closed state is readable.
+
 ## Why the steering angle needs about 5 km/h: the service manual explains it (2026-12-20)
 
 Sources: `17-煞车控制系统BRC/ESC、TCS、BS系统/02_系统说明` (BRC-178), DTCs C1171–C1175 (BRC-408..433),
