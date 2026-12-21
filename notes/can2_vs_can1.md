@@ -537,6 +537,18 @@ the door-handle request switch both arm the alarm when they lock. So after any n
 clean after a CAN lock (`KL`), which never arms the alarm in the first place. There is no
 CAN route to disarm; only the KCU (key fob / handle) can do that.
 
+**No armed-state signal on CAN — checked 2026-12-21, `trace_arm_*`.** Recorded a key-arming:
+disarmed baseline, then the owner closed all doors and locked with the key (arms the alarm),
+then left it. The lock showed up as usual (0x415 `0x10`, `DOOR_LOCKED` → 1, and the KCU's NM
+node 0x721 went active briefly — the one CAN difference from a CAN `KL` lock, which never
+wakes the KCU). But **no ID carried an armed/disarmed bit**: in the awake window the frames
+(0x420 `00 01 13 38`, 0x425 `00 04 05 07`) were identical to a non-armed CAN lock, nothing
+toggled at ~1 Hz for the flashing panel light, and the bus then slept (NM sleep ~27 s) with
+no further frames. So the armed state and its warning LED are KCU-internal: **the KCU drives
+the centre-console armed LED directly (wired), not over CAN** (owner, 2026-12-21), the same
+as the horn. An app cannot read "armed?" from CAN; the safe rule stays "only unlock a session
+the app itself locked with `KL`".
+
 ## Why the steering angle needs about 5 km/h: the service manual explains it (2026-12-20)
 
 Sources: `17-煞车控制系统BRC/ESC、TCS、BS系统/02_系统说明` (BRC-178), DTCs C1171–C1175 (BRC-408..433),
