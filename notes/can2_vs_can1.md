@@ -518,9 +518,24 @@ relay) and owns the alarm (armed state, flashing light on the front A/C panel); 
 sends the lock request to the BCM over CAN (BL-91). A replay bypasses the KCU, so:
 
 - no horn chirp on lock/unlock (owner confirmed: the car locked without the usual chirp);
-- the alarm is most likely **not armed** after a replayed lock (not checked on the panel);
-- untested: a replayed unlock while the alarm *is* armed, then opening a door. The KCU
-  might treat that as a break-in.
+- the alarm is most likely **not armed** after a replayed lock (not checked on the panel).
+
+**A replayed unlock does NOT disarm the alarm — confirmed 2026-12-21, `trace_kreq_KU_armed.csv`.**
+The owner armed the car with the key, waited, then had the ESP32 send `KU`:
+
+- `DOOR_LOCKED` → 0 at 3.38 s: the doors unlocked (hazards flashed 3 times), but the KCU did
+  not react — its NM node 0x721 stayed asleep. The replayed request never reaches the KCU, so
+  the armed state is untouched.
+- A door was opened at ~6.85 s. The KCU woke (0x721 active at 7.75 s) and **the anti-theft
+  horn sounded** (owner confirmed the alarm went off). On CAN the KCU sent a new code on
+  0x415 byte1 = `0x70` (= lock 0x10 | unlock 0x60), repeated ~0.7 s and forwarded to CAN1
+  0x430 = `0x70`, then a one-off 0x415 byte0 = `0x08`. The horn itself is wired, not on CAN.
+
+**Consequence: unlocking over CAN is only safe when the car is NOT armed.** The smart key and
+the door-handle request switch both arm the alarm when they lock. So after any normal lock
+(key fob, door handle), a CAN `KU` + opening a door WILL set off the alarm. CAN unlock is only
+clean after a CAN lock (`KL`), which never arms the alarm in the first place. There is no
+CAN route to disarm; only the KCU (key fob / handle) can do that.
 
 ## Why the steering angle needs about 5 km/h: the service manual explains it (2026-12-20)
 

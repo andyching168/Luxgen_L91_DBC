@@ -115,8 +115,15 @@ The ESP32 replays the smart-key requests the KCU sends on CAN2 0x415 (verified o
 
 What it does **not** do: the KCU's horn chirp and the alarm (armed state) are driven by the
 KCU itself, so a lock from the app locks the doors without the chirp and most likely without
-arming the alarm. Don't unlock from the app while the alarm is armed (untested: opening a
-door then may set the alarm off).
+arming the alarm. A CAN unlock does **not** disarm the alarm either — only the KCU (key fob /
+door handle) can do that.
+
+⚠️ **Do not `KU` after a normal lock.** Locking with the key fob or the door-handle button
+arms the alarm. If the app then sends `KU` and a door is opened, **the alarm WILL go off**
+(confirmed on the car 2026-12-21). `KU` only unlocks cleanly when the car was locked by the
+app with `KL`, which never arms the alarm. The app has no way to tell from CAN whether the
+car is armed, so treat app unlock as valid only for a session the app itself locked. There is
+no CAN command to disarm.
 
 **Security is the app's job.** The ESP32 does whatever the USB host asks (within the limits
 above). Anyone who can send `KU` on this serial port can unlock the car, so gate these
